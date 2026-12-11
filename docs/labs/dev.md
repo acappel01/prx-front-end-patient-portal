@@ -19,7 +19,7 @@ Shared pieces:
   date). Lab results ("Your key values") and Health ("Key lab values", from `/patient/health/series`
   `labs`) both use it. `components/charts/Sparkline.jsx` is the tile's small line against the
   normal range; decorative and hidden from screen readers, because the tile says it in words.
-- `lib/labs.js`: wording (`flagOf`, `rangeText`, `changeText`, `formatValue`, `labDate`). It words the admin's
+- `lib/labs.js`: wording (`flagOf`, `rangeText`, `changeText`, `formatValue`; calendar dates use `calendarDate` in `lib/format.js`). It words the admin's
   verdict and never says whether a value is good or bad for the patient.
 - `components/charts/TrendChart.jsx`: the same chart as Health, with `band` (the normal range,
   shaded and labelled, either end may be open), `marks` (every reading drawn by severity) and

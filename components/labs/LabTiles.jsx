@@ -1,6 +1,7 @@
 import Sparkline from '@/components/charts/Sparkline';
 import LabFlag from '@/components/labs/LabFlag';
-import { formatValue, labDate } from '@/lib/labs';
+import { calendarDate } from '@/lib/format';
+import { formatValue } from '@/lib/labs';
 
 /**
  * The admin's featured lab values as tiles: name, latest value, its flag in
@@ -34,7 +35,7 @@ export default function LabTiles({ tiles, href, title, id }) {
                 high={tile.ref_high ?? null}
               />
               <LabFlag severity={tile.severity} direction={tile.direction} />
-              <span className="prx-tile__date prx-muted">{labDate(tile.latest?.at)}</span>
+              <span className="prx-tile__date prx-muted">{calendarDate(tile.latest?.at)}</span>
             </a>
           </li>
         ))}

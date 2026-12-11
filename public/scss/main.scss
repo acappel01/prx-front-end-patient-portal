@@ -1677,3 +1677,72 @@ h2[tabindex='-1']:focus { outline: none; }
 }
 
 .prx-field__hint { margin: 0 0 .5rem; font-size: .875rem; }
+
+// ── Care: prescriptions and dosing ─────────────────────────────────────────
+//
+// The directions lead: they are what a patient opens Care for. The dose
+// schedule reuses the order journey's timeline (.prx-journey) so "where am I
+// in this" reads the same everywhere.
+
+.prx-rx-list { display: grid; gap: .75rem; margin-bottom: 1rem; }
+
+.prx-rx {
+  &__item + &__item { border-top: 1px solid var(--prx-line); margin-top: 1rem; padding-top: 1rem; }
+  &__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+  &__name { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+
+  &__how {
+    margin: .75rem 0 .5rem;
+    padding: .75rem .875rem;
+    border-radius: var(--prx-radius-md);
+    background: var(--prx-bg);
+    border-left: 3px solid var(--prx-brand);
+  }
+
+  &__how-label { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--prx-ink-2); }
+  &__directions { margin: .25rem 0 0; font-size: 1.05rem; font-weight: 600; color: var(--prx-ink); }
+  &__instructions { margin: 0 0 .5rem; color: var(--prx-ink-2); }
+  &__facts { margin: .75rem 0 0; }
+
+  &--past {
+    border: 1px solid var(--prx-line);
+    border-radius: var(--prx-radius-md);
+    background: var(--prx-surface);
+    margin: 0 0 .5rem;
+  }
+
+  &__summary {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-height: 44px;
+    padding: .75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+  }
+
+  &__summary .prx-rx__name { font-size: 1rem; font-weight: 600; }
+  &__body { padding: 0 1rem .75rem; p { margin: .25rem 0; } }
+}
+
+.prx-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .55rem;
+  border-radius: var(--prx-radius-pill);
+  border: 1px solid var(--prx-line);
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--prx-ink-2);
+}
+
+.prx-dose {
+  margin: .75rem 0 .5rem;
+
+  &__title { margin: 0 0 .25rem; font-size: .95rem; color: var(--prx-ink-2); }
+  &__summary { margin: 0 0 .5rem; font-weight: 600; }
+  &__steps { margin-bottom: .5rem; }
+  &__note { font-size: .8125rem; margin: 0; }
+}

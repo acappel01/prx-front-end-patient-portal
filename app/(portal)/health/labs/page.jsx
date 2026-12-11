@@ -4,7 +4,8 @@ import LabTiles from '@/components/labs/LabTiles';
 import BackLink from '@/components/ui/BackLink';
 import Screen from '@/components/ui/Screen';
 import { deploymentConfig } from '@/lib/adminApi';
-import { changeText, formatNumber, formatValue, labDate, rangeText } from '@/lib/labs';
+import { calendarDate } from '@/lib/format';
+import { changeText, formatNumber, formatValue, rangeText } from '@/lib/labs';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +63,7 @@ function Biomarker({ biomarker, open = false }) {
           <ul className="prx-rows">
             {[...biomarker.series].reverse().map((point, index) => (
               <li className="prx-row" key={`${point.at}-${index}`}>
-                <span>{labDate(point.at)}</span>
+                <span>{calendarDate(point.at)}</span>
                 <span className="prx-lab__reading">
                   {formatValue(point)} <LabFlag severity={point.severity} direction={point.direction} />
                 </span>
@@ -90,7 +91,7 @@ function Orders({ orders }) {
             <a href={`/health/labs/${order.id}`}>
               <span>
                 {order.panel ?? 'Lab order'}
-                <span className="prx-row__meta"> · {labDate(order.results_at ?? order.ordered_at)}</span>
+                <span className="prx-row__meta"> · {calendarDate(order.results_at ?? order.ordered_at)}</span>
                 <br />
                 <span className="prx-row__meta">{order.stage_label}</span>
               </span>
