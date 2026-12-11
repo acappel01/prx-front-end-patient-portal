@@ -75,7 +75,7 @@ admin checks the order is the patient's, fills a fresh cart with what is still o
 prices) and answers `{url, added, unavailable}`. `url` is the storefront checkout with a one-use,
 five-minute `#handoff=` token; the cart rides on that token, never in the URL.
 
-- `OrderAgainButton` opens `url` with a full navigation straight away, unless `unavailable` names
+- `OrderAgainButton` (a wrapper of the shared `components/checkout/HandoffButton.jsx`, also the Shop's Buy) opens `url` with a full navigation straight away, unless `unavailable` names
   items no longer sold: then it lists them and offers **Continue to checkout** (a plain link to the
   same `url`).
 - The URL must look like `https://…/checkout#handoff=<43 chars>`; anything else is treated as a

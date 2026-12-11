@@ -12,6 +12,7 @@ gitignored. Do not add them here.
 | [Architecture](architecture/dev.md) | structure, boundaries, what this app may not own | — |
 | [Security](security/dev.md) | session, scoping, the rules that cannot be relaxed | — |
 | [Care](care/dev.md) | current and past prescriptions, directions, the dose (titration) schedule | — |
+| [Shop](shop/dev.md) | the patient's health goals, goal-based suggestions, Buy through the signed-in checkout handoff | — |
 | [Approvals](approvals/dev.md) | the provider-added item accept/decline flow | [operator guide](approvals/user.md) |
 | [Record](record/dev.md) | the order journey, shipments, Order again, medications/allergies/conditions, message preferences, record export, past visits, membership, subscriptions | — |
 | [Tracking](tracking/dev.md) | why conversions fire server-side only | — |

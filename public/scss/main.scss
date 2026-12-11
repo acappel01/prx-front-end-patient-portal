@@ -1765,3 +1765,226 @@ h2[tabindex='-1']:focus { outline: none; }
 .prx-health-list__checked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
 
 .prx-doc { display: inline-flex; gap: .75rem; align-items: flex-start; }
+
+// ── Shop: goals and suggestions ───────────────────────────────────────────
+// Goals take the admin's goal colour where one is set (`--prx-goal`), else the
+// brand; suggestions are cards in a grid that stays one column on a phone.
+
+.prx-goals {
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+
+    .prx-section-title { margin: 0; }
+  }
+
+  &__list {
+    list-style: none;
+    margin: .75rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  &__note { margin: .75rem 0 0; font-size: .875rem; }
+
+  &__options {
+    list-style: none;
+    margin: .75rem 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: .5rem;
+  }
+
+  &__rank {
+    border: 0;
+    margin: 0;
+    padding: 0;
+
+    .prx-section-title { padding: 0; }
+  }
+
+  &__rank-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--prx-line);
+
+    &:last-child { border-bottom: 0; }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+}
+
+.prx-goal {
+  --prx-goal-tone: var(--prx-goal, var(--prx-brand));
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .35rem .7rem .35rem .4rem;
+  border-radius: var(--prx-radius-pill);
+  background: color-mix(in srgb, var(--prx-goal-tone) 9%, var(--prx-surface));
+  border: 1px solid color-mix(in srgb, var(--prx-goal-tone) 30%, transparent);
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    color: var(--prx-goal-tone);
+    background: var(--prx-surface);
+  }
+
+  &__name { font-weight: 600; }
+  &__level { font-size: .75rem; color: var(--prx-ink-2); }
+}
+
+.prx-goal-option {
+  --prx-goal-tone: var(--prx-goal, var(--prx-brand));
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  width: 100%;
+  min-height: 44px;
+  height: 100%;
+  padding: .65rem .8rem;
+  border: 1px solid var(--prx-line);
+  border-radius: var(--prx-radius-md);
+  background: var(--prx-surface);
+  color: var(--prx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &__name { font-weight: 600; }
+  &__text { font-size: .8125rem; color: var(--prx-ink-2); line-height: 1.35; }
+
+  &:hover, &:focus-visible { border-color: var(--prx-goal-tone); }
+
+  &[aria-pressed='true'] {
+    border-color: var(--prx-goal-tone);
+    background: color-mix(in srgb, var(--prx-goal-tone) 10%, var(--prx-surface));
+    box-shadow: inset 0 0 0 1px var(--prx-goal-tone);
+  }
+
+  &[disabled] { opacity: .5; cursor: not-allowed; }
+}
+
+.prx-segmented {
+  display: inline-flex;
+  border: 1px solid var(--prx-line);
+  border-radius: var(--prx-radius-pill);
+  overflow: hidden;
+
+  &__option {
+    position: relative;
+
+    input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 .8rem;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--prx-ink-2);
+    }
+
+    input:checked + span { background: var(--prx-brand); color: var(--prx-brand-ink); }
+    input:focus-visible + span { outline: 2px solid var(--prx-brand); outline-offset: -2px; }
+  }
+
+  &__option + &__option span { border-left: 1px solid var(--prx-line); }
+}
+
+.prx-suggestions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .75rem;
+
+  @media (min-width: 720px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.prx-suggestion {
+  display: flex;
+  gap: .9rem;
+  margin: 0;
+
+  &__image {
+    flex: 0 0 auto;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: var(--prx-radius-md);
+    object-fit: cover;
+    background: color-mix(in srgb, var(--prx-brand) 6%, var(--prx-surface));
+
+    &--empty { display: grid; place-items: center; color: var(--prx-brand); }
+  }
+
+  &__body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .3rem; }
+  &__name { margin: 0; font-size: 1.05rem; }
+  &__subtitle { margin: .1rem 0 0; color: var(--prx-ink-2); font-size: .875rem; }
+  &__why { margin: .35rem 0 0; font-size: .8125rem; font-weight: 600; color: var(--prx-brand); }
+  &__summary { margin: .35rem 0 0; font-size: .875rem; color: var(--prx-ink-2); line-height: 1.4; }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: auto;
+    padding-top: .75rem;
+  }
+
+  &__price {
+    margin: 0;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .35rem;
+
+    span { white-space: nowrap; }
+
+    s { color: var(--prx-ink-3); font-size: .875rem; }
+    strong { font-size: 1.1rem; }
+  }
+
+  &__actions { display: flex; align-items: center; gap: .75rem; }
+  &__buy { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+  &__buy .prx-field__error, &__buy .prx-row__meta { margin: 0; max-width: 16rem; }
+
+  &__details {
+    display: inline-flex;
+    align-items: center;
+    gap: .2rem;
+    min-height: 44px;
+    color: var(--prx-brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.prx-chip--best {
+  border-color: var(--prx-action);
+  color: var(--prx-action);
+}
+
+.prx-shop__unmatched { list-style: none; margin: .75rem 0 0; padding: 0; font-size: .875rem; li { margin: .35rem 0; } }
+.prx-shop__note { margin-top: 1.25rem; font-size: .8125rem; }
