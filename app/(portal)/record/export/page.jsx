@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function ExportPage() {
   return (
     <>
-      <BackLink />
+      <BackLink href="/record/account" label="Account" />
       <h1>A copy of your record</h1>
       <ExportPanel />
     </>

@@ -1,6 +1,10 @@
+import LinkRow from '@/components/ui/LinkRow';
 import { adminFetch } from '@/lib/adminApi';
 
-/** Record's way into Security, with the current state. Quiet on failure. */
+/**
+ * Account's two-step verification row: on or off, and the way to change it.
+ * Hidden when the install does not offer it.
+ */
 export default async function TwoFactorStatusLink() {
   const result = await adminFetch('/patient/two-factor');
   const status = result?.ok ? result.data : null;
@@ -8,11 +12,11 @@ export default async function TwoFactorStatusLink() {
   if (!status || (!status.enabled && !status.offered)) return null;
 
   return (
-    <ul className="prx-rows prx-security-link">
-      <li className="prx-row">
-        <a href="/record/security">Two-step verification</a>
-        <span className="prx-row__meta">{status.enabled ? 'On' : 'Off'}</span>
-      </li>
-    </ul>
+    <LinkRow
+      href="/record/security"
+      icon="shield"
+      label="Two-step verification"
+      detail={status.enabled ? 'On: a code is asked for after your password' : 'Off: add a code from your phone for extra protection'}
+    />
   );
 }

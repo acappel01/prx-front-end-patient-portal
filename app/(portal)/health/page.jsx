@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import TrendChart from '@/components/charts/TrendChart';
+import LinkRow, { LinkGroup } from '@/components/ui/LinkRow';
 import LocalTime from '@/components/ui/LocalTime';
 import Screen from '@/components/ui/Screen';
 import { deploymentConfig } from '@/lib/adminApi';
@@ -223,14 +223,9 @@ export default async function HealthPage({ searchParams }) {
       </Screen>
 
       {modules.labs !== false ? (
-        <>
-          <h2 className="prx-section-title">Lab results</h2>
-          <ul className="prx-rows prx-record-links">
-            <li className="prx-row">
-              <Link href="/health/labs">Your lab results, each value charted over time</Link>
-            </li>
-          </ul>
-        </>
+        <LinkGroup title="Lab results" id="health-labs">
+          <LinkRow href="/health/labs" icon="labs" label="Your lab results" detail="Each value marked against its normal range, and charted over time" />
+        </LinkGroup>
       ) : null}
     </>
   );

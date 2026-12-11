@@ -1,35 +1,28 @@
-import ProfileDetails from '@/components/account/ProfileDetails';
-import MembershipLink from '@/components/record/MembershipLink';
-import OrderAgainButton from '@/components/record/OrderAgainButton';
-import SubscriptionLink from '@/components/record/SubscriptionLink';
-import TrackingLinks from '@/components/record/TrackingLinks';
-import SecurityHistory from '@/components/account/SecurityHistory';
-import TwoFactorStatusLink from '@/components/account/TwoFactorStatusLink';
-import Screen from '@/components/ui/Screen';
+import { MembershipRow, SubscriptionRow } from '@/components/record/BillingRows';
+import LinkRow, { LinkGroup } from '@/components/ui/LinkRow';
 import LocalTime from '@/components/ui/LocalTime';
-import SignOutButton from '@/components/ui/SignOutButton';
-import { deploymentConfig } from '@/lib/adminApi';
-import { money } from '@/lib/format';
+import { adminFetch, deploymentConfig } from '@/lib/adminApi';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Record — the chart, re-cut by what the patient is DOING rather than by which
- * table the data lives in.
+ * Record — a hub, not a scroll.
  *
- * Three jobs, not thirteen tabs: Maintain (data they own and that decays:
- * medications, allergies and conditions), Reference (history they read and
- * share: orders and visits), Operate (messages, a copy of the record, security,
- * sign out). Maintain is hidden when the install leaves those lists to the care
- * team (`portal.modules.health_record`).
+ * It used to be one screen holding orders, the health lists, account links,
+ * profile, two-step status, sign-in history and sign out: on a phone, nearly
+ * two thousand pixels in which the thing a patient came for was somewhere in
+ * the middle. Now each job is one row that says what is there NOW, and opens
+ * its own screen:
  *
- * Rows are keyed by an order NUMBER, never an internal identifier — a chart
- * keyed by ENC- ids is a clinician's tool shown to a patient.
+ * - Orders and plans: what was shipped and what is billed again.
+ * - Your health information: medications, allergies and conditions (hidden when
+ *   the install leaves them to the care team, `portal.modules.health_record`),
+ *   and past visits.
+ * - Account: profile, security, notifications, a copy of the record, sign out.
+ *   Also one tap from every screen through the brand bar.
  *
- * Sign out lives here, under Operate: Record is the account destination, and
- * the portal had no way to end a session at all. Sign-in activity sits directly
- * above it, because the one thing that list asks of a patient who doesn't
- * recognise an entry is to press that button.
+ * Every row reads the same admin endpoint its screen does, so the hub never
+ * shows something the screen behind it would not.
  */
 export default async function RecordPage() {
   const config = await deploymentConfig();
@@ -37,80 +30,63 @@ export default async function RecordPage() {
 
   return (
     <>
-      <Screen title="Your record" path="/patient/orders" empty="No orders yet.">
-        {(rows) => (
-          <ul className="prx-rows">
-            {rows.map((order) => (
-              <li className="prx-order" key={order.id ?? order.order_number}>
-                <div className="prx-row">
-                  <span>
-                    {/* Lead with what is happening to it, in the admin's words. */}
-                    <strong>{order.status_label ?? 'Order received'}</strong>
-                    <br />
-                    <span className="prx-row__meta">
-                      {order.order_number}
-                      {order.created_at ? (
-                        <>
-                          {' · '}
-                          <LocalTime value={order.created_at} format="date" />
-                        </>
-                      ) : null}
-                    </span>
-                  </span>
-                  <span className="prx-row__meta">{money(order.grand_total, order.currency)}</span>
-                </div>
-                {/* One order can ship in several parcels, each with its own link. */}
-                <TrackingLinks tracking={order.tracking ?? []} />
-                {order.id && order.shipping_status && order.shipping_status !== 'none' ? (
-                  <p className="prx-row__meta">
-                    <a href={`/record/orders/${order.id}`}>See every shipment</a>
-                  </p>
-                ) : null}
-                {/* The admin says where it would work: this site's order, something still on sale, the setting on. */}
-                {order.id && order.can_order_again === true ? <OrderAgainButton orderId={order.id} /> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Screen>
-      {maintain ? (
-        <section className="prx-record-links" aria-labelledby="prx-maintain-heading">
-          <h2 id="prx-maintain-heading">Keep this accurate</h2>
-          <ul className="prx-rows">
-            <li className="prx-row">
-              <a href="/record/health">
-                Medications, allergies and conditions <span aria-hidden="true">›</span>
-              </a>
-            </li>
-          </ul>
-        </section>
-      ) : null}
-      <section className="prx-record-links" aria-labelledby="prx-reference-heading">
-        <h2 id="prx-reference-heading">Your account</h2>
-        <ul className="prx-rows">
-          <li className="prx-row">
-            <a href="/record/visits">
-              Past visits <span aria-hidden="true">›</span>
-            </a>
-          </li>
-          <MembershipLink />
-          <SubscriptionLink />
-          <li className="prx-row">
-            <a href="/record/notifications">
-              Messages we send you <span aria-hidden="true">›</span>
-            </a>
-          </li>
-          <li className="prx-row">
-            <a href="/record/export">
-              Get a copy of your record <span aria-hidden="true">›</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-      <ProfileDetails />
-      <TwoFactorStatusLink />
-      <SecurityHistory />
-      <SignOutButton />
+      <h1>Your record</h1>
+
+      <LinkGroup title="Orders and plans" id="record-orders">
+        <OrdersRow />
+        <SubscriptionRow />
+        <MembershipRow />
+      </LinkGroup>
+
+      <LinkGroup title="Your health information" id="record-health">
+        {maintain ? (
+          <LinkRow
+            href="/record/health"
+            icon="list"
+            label="Medications, allergies and conditions"
+            detail="Keep these accurate for your provider"
+          />
+        ) : null}
+        <LinkRow href="/record/visits" icon="calendar" label="Past visits" detail="Your consultations and their outcome" />
+      </LinkGroup>
+
+      <LinkGroup title="Account" id="record-account">
+        <LinkRow
+          href="/record/account"
+          icon="user"
+          label="Account and security"
+          detail="Your details, sign-in, notifications, sign out"
+        />
+      </LinkGroup>
     </>
+  );
+}
+
+/** The latest order's state, so the row answers "where is my order?" before it is opened. */
+async function OrdersRow() {
+  const { ok, data } = await adminFetch('/patient/orders');
+  const latest = ok && Array.isArray(data) ? data[0] : null;
+
+  return (
+    <LinkRow
+      href="/record/orders"
+      icon="orders"
+      label="Orders and shipments"
+      detail={
+        latest ? (
+          <>
+            {latest.status_label ?? 'Order received'} · {latest.order_number}
+            {latest.created_at ? (
+              <>
+                {' · '}
+                <LocalTime value={latest.created_at} format="date" />
+              </>
+            ) : null}
+          </>
+        ) : ok ? (
+          'No orders yet'
+        ) : null
+      }
+    />
   );
 }

@@ -1235,3 +1235,156 @@ h2[tabindex='-1']:focus { outline: none; }
     &:hover, &:focus-visible { color: var(--prx-brand); }
   }
 }
+
+// ── Destination rows (components/ui/LinkRow.jsx) ─────────────────────────────
+// A group of places to go, on one card: icon, label, what is there now, chevron.
+// The whole row is the link.
+
+.prx-linkgroup {
+  margin-top: 1.25rem;
+
+  &__title {
+    margin: 0 0 .5rem;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--prx-ink-2);
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--prx-surface);
+    border: 1px solid var(--prx-line);
+    border-radius: var(--prx-radius-md);
+    overflow: hidden;
+  }
+}
+
+.prx-linkrow {
+  border-bottom: 1px solid var(--prx-line);
+
+  &:last-child { border-bottom: 0; }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 56px;
+    padding: .75rem 1rem;
+    color: var(--prx-ink);
+    text-decoration: none;
+
+    &:hover, &:focus-visible { background: var(--prx-bg); }
+    &:focus-visible { outline: 2px solid var(--prx-brand); outline-offset: -2px; }
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--prx-radius-sm);
+    background: var(--prx-bg);
+    color: var(--prx-brand);
+  }
+
+  &__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  &__label { font-weight: 600; }
+  &__detail { font-size: .875rem; color: var(--prx-ink-2); overflow-wrap: anywhere; }
+  &__meta { font-size: .875rem; color: var(--prx-ink-2); white-space: nowrap; }
+  &__chevron { display: grid; place-items: center; flex: none; color: var(--prx-ink-3); }
+}
+
+// A count that needs the patient. The action colour, because an unread reply
+// or a waiting decision is the patient's to act on.
+.prx-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .35rem;
+  border-radius: var(--prx-radius-pill);
+  background: var(--prx-action);
+  color: var(--prx-action-ink);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+// On a tab, the badge sits on the icon's top-right corner.
+.prx-tab__glyph { position: relative; }
+
+.prx-tab__badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  border: 2px solid var(--prx-surface);
+  height: 1.375rem;
+}
+
+.prx-tab--raised .prx-tab__badge { top: -2px; right: -4px; }
+
+// ── Brand bar: account and website ───────────────────────────────────────────
+
+.prx-brandbar {
+  justify-content: space-between;
+  gap: .75rem;
+
+  &__tools { display: flex; align-items: center; gap: .25rem; }
+
+  &__tool {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 .5rem;
+    border-radius: var(--prx-radius-pill);
+    color: var(--prx-ink-2);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover, &:focus-visible, &[aria-current='page'] { color: var(--prx-brand); background: var(--prx-bg); }
+  }
+
+  // The website link is a word on a wide screen and hidden on a phone, where
+  // Account carries it instead: the bar has room for one control at 390px.
+  &__site { display: none; }
+
+  @media (min-width: 40rem) { &__site { display: inline-flex; } }
+}
+
+.prx-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--prx-brand);
+  color: var(--prx-brand-ink);
+}
+
+// The help line at the foot of Account: who to contact, from Settings > Contact.
+.prx-help {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--prx-line);
+  border-radius: var(--prx-radius-md);
+  background: var(--prx-surface);
+
+  p { margin: 0 0 .25rem; }
+  a { font-weight: 600; }
+}
+
+// "See every shipment" under an order's parcels: one line, no paragraph gap.
+.prx-order__more { margin: -.25rem 0 .75rem; }
+.prx-rows.prx-card { padding: 0 1rem; }
+
+// Account's details on a card, like every other group on the screen.
+.prx-details--card { padding-block: 0; }

@@ -43,7 +43,7 @@ export default async function ProfileDetails() {
   return (
     <section className="prx-security" aria-labelledby="prx-details-heading">
       <h2 id="prx-details-heading">Your details</h2>
-      <dl className="prx-details">
+      <dl className="prx-details prx-card prx-details--card">
         {rows.map(([label, value]) => (
           <div className="prx-row" key={label}>
             <dt className="prx-row__meta">{label}</dt>

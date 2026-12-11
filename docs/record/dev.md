@@ -9,17 +9,29 @@ the patient's own token. Nothing here is stored in this app.
 
 | Route | What it shows | Admin call | Files |
 |---|---|---|---|
-| `/record` | orders with a tracking link per parcel and **Order again** where the admin allows it, then links to the screens below | `GET /patient/orders`, `GET /config` (modules), `POST /patient/orders/{id}/order-again` | `app/(portal)/record/page.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
+| `/record` | the hub: one row per screen below, each saying what is there now (latest order's status, next subscription or membership payment, or "Your card needs updating" with a badge). Rows for subscriptions and membership show only when the patient has one; the health lists only while `health_record` is on | `GET /patient/orders`, `GET /patient/subscriptions`, `GET /patient/memberships`, `GET /config` (modules) | `app/(portal)/record/page.jsx`, `components/record/BillingRows.jsx`, `components/ui/LinkRow.jsx` |
+| `/record/orders` | every order with a tracking link per parcel, "See every shipment", and **Order again** where the admin allows it | `GET /patient/orders`, `POST /patient/orders/{id}/order-again` | `app/(portal)/record/orders/page.jsx`, `components/record/OrderList.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
+| `/record/account` | profile, two-step status, messages we send, a copy of the record, "Need help?" (support phone and email from `contact`, the website from `brand.site_url`), sign-in activity and **Sign out**. Also one tap from every screen through the brand bar's account button | `GET /patient/profile`, `GET /patient/two-factor`, `GET /patient/security/events`, `GET /config` | `app/(portal)/record/account/page.jsx`, `components/account/ProfileDetails.jsx`, `components/account/TwoFactorStatusLink.jsx`, `components/account/SecurityHistory.jsx`, `components/ui/SignOutButton.jsx` |
 | `/record/orders/{id}` | every shipment of one order, with its status and tracking | `GET /patient/orders/{id}/tracking` | `app/(portal)/record/orders/[id]/page.jsx` |
 | `/record/health` | medications, allergies and conditions, each with add and remove | `GET /patient/health-record`, `POST /patient/health-record/{kind}`, `POST …/{kind}/{id}/remove`, `POST …/{kind}/search` | `app/(portal)/record/health/page.jsx`, `components/record/HealthRecordManager.jsx` |
 | `/record/notifications` | a master switch and one switch per channel (email, text, in-app) | `GET` and `POST /patient/communication-preferences` | `app/(portal)/record/notifications/page.jsx`, `components/record/PreferencesForm.jsx` |
 | `/record/export` | ask for a copy of the record, then download it | `POST /patient/export`, `GET /patient/export/{id}`, `GET …/{id}/download` | `app/(portal)/record/export/page.jsx`, `components/record/ExportPanel.jsx`, `app/api/export/[id]/route.js` |
 | `/record/visits` | past visits, newest first | `GET /patient/encounters?per_page=50` | `app/(portal)/record/visits/page.jsx` |
-| `/record/membership` | each membership: price, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/memberships`, `POST /patient/memberships/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/membership/page.jsx`, `components/record/MembershipCard.jsx`, `components/record/MembershipLink.jsx`, `components/record/renewals/*`, `components/payments/**`, `lib/payments/*`, `lib/paymentPage.js` |
-| `/record/subscriptions` | each site-billed subscription: what renews and how often, the total each renewal, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/subscriptions`, `POST /patient/subscriptions/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/subscriptions/page.jsx`, `components/record/SubscriptionCard.jsx`, `components/record/SubscriptionLink.jsx`, `components/record/renewals/*`, `components/payments/**` |
+| `/record/membership` | each membership: price, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/memberships`, `POST /patient/memberships/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/membership/page.jsx`, `components/record/MembershipCard.jsx`, `components/record/BillingRows.jsx`, `components/record/renewals/*`, `components/payments/**`, `lib/payments/*`, `lib/paymentPage.js` |
+| `/record/subscriptions` | each site-billed subscription: what renews and how often, the total each renewal, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/subscriptions`, `POST /patient/subscriptions/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/subscriptions/page.jsx`, `components/record/SubscriptionCard.jsx`, `components/record/BillingRows.jsx`, `components/record/renewals/*`, `components/payments/**` |
 
 Browser calls go through `lib/portalClient.js` and the `/api/portal` proxy. Each write is listed
 in `lib/portalProxy.js`; anything not listed is refused before it leaves this app.
+
+## Why Record is a hub
+
+Record used to be one screen: orders, the health lists, account links, profile, two-step status,
+sign-in history and sign out, nearly two thousand pixels on a phone with what the patient came for
+somewhere in the middle. Now each job is a row (`LinkRow`) that says what is there now and opens its
+own screen. A row reads the same endpoint its screen does, so the hub never shows something the
+screen would not. The hub does not redirect a session that still has to set up two-step
+verification (it does not use `Screen`): subscriptions and membership stay reachable, as they must,
+and opening Orders sends that session to set-up as before.
 
 ## Shipments
 
@@ -87,8 +99,9 @@ a cache. The provider's own download URL is dropped by the admin and never reach
 A membership is bought on the storefront and billed by the admin; this screen shows it and lets
 the patient stop it.
 
-- The Record link shows only for a patient with a membership (`MembershipLink` reads the same
-  list). Reading the list also attaches memberships bought with the patient's address before the
+- The Record row shows only for a patient with a membership (`MembershipRow` in
+  `BillingRows.jsx` reads the same list), with the plan and renewal date, or "Your card needs
+  updating" and a badge when it is past due or the card is expiring. Reading the list also attaches memberships bought with the patient's address before the
   account was verified, so a new member sees theirs on first sign-in.
 - It is never a portal module and never behind two-step verification: cancelling a recurring
   charge has to be as easy to reach as joining was. The admin enforces this.
@@ -108,7 +121,8 @@ A subscription is bought through the storefront's checkout when the site bills r
 (the admin's Settings > Subscription terms "Who bills renewals" = this site). This screen is the
 membership screen's twin, built from the same pieces:
 
-- The Record link shows only for a patient with one (`SubscriptionLink` reads the same list).
+- The Record row shows only for a patient with one (`SubscriptionRow` in `BillingRows.jsx` reads the
+  same list), with the count and the next payment, or "Your card needs updating" and a badge.
 - Never a portal module, never behind two-step verification: cancelling online has to be as easy
   as buying online was (several states' auto-renewal laws). The admin enforces this.
 - Cancel asks once more inline: active until the end of the paid period, or ends now when past due

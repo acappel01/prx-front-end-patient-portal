@@ -16,7 +16,8 @@ import { guard } from '@/lib/screenGuards';
  * @param {string} props.path the admin path to read
  * @param {import('react').ReactNode} props.empty what to say when there are no rows
  * @param {{ href: string, label: string }} [props.emptyAction] the way forward from an empty screen
- * @param {{ href: string, label: string }} [props.action] the way forward when there are rows
+ * @param {{ href: string, label: string }} [props.action] the way forward when there are rows; the
+ *   screen's one primary button (the Action colour), as `emptyAction` is on an empty screen
  * @param {(data: any) => any[]} [props.rowsOf] picks the rows out of a screen-shaped payload
  * @param {(rows: any[], data: any) => import('react').ReactNode} props.children
  */
@@ -87,7 +88,7 @@ export default async function Screen({ title, path, empty, emptyAction, action, 
           do — after which the invitation disappears for good. */}
       {action && rows.length > 0 ? (
         <p className="prx-screen__action">
-          <a className="prx-task__cta" href={action.href}>
+          <a className="prx-task__cta prx-task__cta--primary" href={action.href}>
             {action.label}
           </a>
         </p>
@@ -100,7 +101,7 @@ export default async function Screen({ title, path, empty, emptyAction, action, 
               is the failure mode the design rules call out by name. */}
           {emptyAction ? (
             <p className="prx-stack__clear__action">
-              <a className="prx-task__cta" href={emptyAction.href}>
+              <a className="prx-task__cta prx-task__cta--primary" href={emptyAction.href}>
                 {emptyAction.label}
               </a>
             </p>

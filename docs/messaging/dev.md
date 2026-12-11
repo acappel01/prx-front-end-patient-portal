@@ -2,6 +2,15 @@
 
 Talk lists conversations; `/talk/[id]` is one thread; `/talk/new` starts one for a visit.
 
+## Unread replies
+
+The Talk tab shows a badge with the number of unread messages on every screen (`components/shell/TabBar.jsx`).
+It reads `GET /patient/conversations` through the proxy once per page, after the page has painted, and
+sums `unread_count`; a failure (or a 401, which the screen itself handles) costs only the badge. The
+admin also puts one routine task on Home, "New message from your care team", which opens the one
+conversation with unread messages or Talk when there are several. Both disappear with Messages (Talk
+tab) off. The conversation list shows each conversation as a row with its own unread count.
+
 ## Reading and polling
 
 The provider's real-time channel cannot authorise a bearer token, so new messages are **polled** with
