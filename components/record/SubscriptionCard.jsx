@@ -31,7 +31,7 @@ export default function SubscriptionCard({ initial }) {
   const busy = actions.busy || update.busy;
   const error = actions.error ?? update.error;
   const items = subscription.items ?? [];
-  const title = items.length === 1 ? items[0].name : 'Your subscription';
+  const title = items.length === 0 ? 'Your subscription' : items.length === 1 ? items[0].name : `${items[0].name} + ${items.length - 1} more`;
 
   function openUpdate() {
     if (update.start()) actions.setConfirming(false);
