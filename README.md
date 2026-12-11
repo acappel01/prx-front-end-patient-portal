@@ -91,6 +91,9 @@ Every variable, and what the admin needs set to match, is in
 
 ## Fork
 
-Fork this along with PRX-Client-Backend-Framework https://github.com/acappel01/PRX-Client-Backend-Framework 
-which contains the complete documentation set to allow a full trifecta of Admin/Patient Portal/Complete Ecommerce Front End
-
+Each brand can run its own fork of this portal, alongside its forks of the admin
+([PRX-Client-Backend-Framework](https://github.com/acappel01/PRX-Client-Backend-Framework), which
+holds the complete documentation set) and the storefront. A fork receives every change to this
+repository as a **Merge framework portal updates** pull request, opened by
+`.github/workflows/sync-upstream.yml`, and keeps its own code in `site/` and `app/(site)/`. See
+[`docs/forks/dev.md`](docs/forks/dev.md).
