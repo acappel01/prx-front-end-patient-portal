@@ -84,8 +84,23 @@ guessing one is upstream P0-9 — visits landing exactly one offset off.
 ## Charts
 
 `/health` makes one call, the admin's `GET /patient/health/series?period=1year|all`, which returns the
-chart series (weight, blood pressure, heart rate, blood glucose — oldest first, exact instants), the
-weight goal, and the newest 50 readings for the list. The period lives in the URL (`?period=all`);
+chart series (weight, BMI, blood pressure, heart rate, blood glucose — oldest first, exact instants), the
+weight goal and its BMI, each chart's `summaries.{key}.headline` and `.text`, the treatment-start
+`markers`, the featured lab tiles (`labs`), and the newest 50 readings for the list.
+
+**The page writes no sentences of its own.** Every headline and summary comes from the admin
+(`PatientHealthSummary` there), so this portal and the mobile app say the same thing. The page only
+decides which charts to draw:
+
+| Chart | Drawn when | Extra |
+|---|---|---|
+| Weight | `series.weight` has points | goal line, numbered treatment-start `markers` listed under the chart with their dates |
+| BMI | `series.bmi` has points (needs a height) | "At goal" line from `goal.bmi`. Weight without a height shows "Add your height", linking to `/health/log?add=height` |
+| Blood pressure, heart rate, glucose | a reading of that kind exists | none |
+| Key lab values | `labs` is not empty (Lab results on and values featured) | `components/labs/LabTiles.jsx`, the same tiles as Lab results, each with a `Sparkline` against the normal range; opens `/health/labs#b-<key>` |
+
+The log form takes height in feet and inches (one `height_inches`, 12 to 120), inside "Add another
+measurement". `?add=height` opens that section with the cursor in Feet. The period lives in the URL (`?period=all`);
 **Past year** is the default and **All time** shows a continuing patient's whole history — nothing is
 lost by the shorter view, because the history stays with the provider.
 
@@ -105,7 +120,10 @@ from the portal framework spec:
 - **Colour is never the only signal**: the two blood-pressure lines differ in dash as well as colour, and
   the goal is labelled.
 - **Empty asks for the reading**: no weight yet shows "Log your weight"; a weight without a goal offers
-  "Set a goal".
+  "Set a goal"; a weight without a height offers "Add your height".
+- **A moment that explains the line is said in words too**: a treatment start is a numbered upright
+  dashed line, and the number, name and date are listed under the chart.
+- **A single line gets a soft fill** under it; two lines stay as strokes so neither hides the other.
 
 Blood pressure, heart rate and glucose charts appear only once a reading of that kind exists. When the
 provider returned 1000 readings (the admin's cap), a line says the charts show the most recent ones.

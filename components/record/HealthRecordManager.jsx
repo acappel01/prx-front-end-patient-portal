@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import LocalTime from '@/components/ui/LocalTime';
 import Reference from '@/components/ui/Reference';
 import { fieldErrors, portalCall } from '@/lib/portalClient';
 
@@ -69,15 +70,18 @@ export default function HealthRecordManager({ record }) {
   return (
     <>
       {KINDS.map((kind) => (
-        <HealthList key={kind.key} kind={kind} initial={record?.[kind.key] ?? []} />
+        <HealthList key={kind.key} kind={kind} initial={record?.[kind.key] ?? []} confirmed={record?.confirmed?.[kind.key] ?? null} />
       ))}
     </>
   );
 }
 
-function HealthList({ kind, initial }) {
+function HealthList({ kind, initial, confirmed }) {
   const [entries, setEntries] = useState(initial);
   const [adding, setAdding] = useState(false);
+  // The provider counts an add or a remove as the list being checked too.
+  const [checkedAt, setCheckedAt] = useState(confirmed?.at ?? null);
+  const touched = () => setCheckedAt(new Date().toISOString());
 
   return (
     <section className="prx-card prx-health-list" aria-labelledby={`prx-${kind.key}-heading`}>
@@ -89,7 +93,10 @@ function HealthList({ kind, initial }) {
             key={entry.id}
             kind={kind}
             entry={entry}
-            onRemoved={() => setEntries((current) => current.filter((item) => item.id !== entry.id))}
+            onRemoved={() => {
+              setEntries((current) => current.filter((item) => item.id !== entry.id));
+              touched();
+            }}
           />
         ))}
       </ul>
@@ -100,14 +107,59 @@ function HealthList({ kind, initial }) {
           onAdded={(entry) => {
             setEntries((current) => [...current, entry]);
             setAdding(false);
+            touched();
           }}
         />
       ) : (
-        <button type="button" className="prx-link" onClick={() => setAdding(true)}>
-          Add {kind.article} {kind.noun}
-        </button>
+        <div className="prx-health-list__actions">
+          <button type="button" className="prx-link" onClick={() => setAdding(true)}>
+            Add {kind.article} {kind.noun}
+          </button>
+          <ConfirmList kind={kind} checkedAt={checkedAt} onConfirmed={setCheckedAt} />
+        </div>
       )}
     </section>
+  );
+}
+
+/**
+ * "Nothing has changed" (PRX-6a): one tap tells the care team this list was
+ * checked, and when. Says when it was last checked, so a patient can see a
+ * list nobody has looked at in a year.
+ */
+function ConfirmList({ kind, checkedAt, onConfirmed }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    const response = await portalCall(`/patient/health-record/${kind.key}/confirm`, { method: 'POST' });
+    setBusy(false);
+
+    if (response.ok) {
+      onConfirmed(response.data?.confirmed_at ?? new Date().toISOString());
+
+      return;
+    }
+
+    setError(response.message ?? 'We couldn’t save that. Please try again.');
+  }
+
+  return (
+    <span className="prx-health-list__checked">
+      <span className="prx-row__meta" role="status">
+        {checkedAt ? <>Checked <LocalTime value={checkedAt} format="date" /></> : 'Not checked yet'}
+      </span>
+      <button type="button" className="prx-link" onClick={confirm} disabled={busy}>
+        {busy ? 'Saving…' : 'Nothing has changed'}
+      </button>
+      {error ? (
+        <span className="prx-field__error" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import TrendChart from '@/components/charts/TrendChart';
+import LabTiles from '@/components/labs/LabTiles';
 import LinkRow, { LinkGroup } from '@/components/ui/LinkRow';
 import LocalTime from '@/components/ui/LocalTime';
 import Screen from '@/components/ui/Screen';
@@ -11,8 +12,10 @@ export const dynamic = 'force-dynamic';
 /**
  * Health — one mental model: my numbers over time.
  *
- * One call: the admin's `/patient/health/series` composes the chart series, the
- * weight goal and the recent readings, so drawing the screen is never four
+ * One call: the admin's `/patient/health/series` composes the chart series
+ * (weight, BMI, blood pressure, heart rate, glucose), each chart's headline and
+ * sentence, the goal, treatment starts on the weight line, the featured lab
+ * tiles and the recent readings, so drawing the screen is never several
  * sequential fetches from a phone.
  *
  * The empty state ASKS for a reading rather than reporting its absence. A tile
@@ -37,58 +40,30 @@ const PERIODS = [
   { key: 'all', label: 'All time' },
 ];
 
-function number(value) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function weightSummary(points, goal) {
-  const first = points[0].value;
-  const latest = points.at(-1).value;
-  const change = Math.round((latest - first) * 10) / 10;
-
-  const trend = points.length < 2
-    ? 'Log another reading and your trend starts here.'
-    : change === 0
-      ? 'No change across these readings.'
-      : `${change < 0 ? 'Down' : 'Up'} ${number(Math.abs(change))} lbs across these readings.`;
-
-  if (goal == null) return trend;
-
-  // Where the latest reading sits against the goal — and nothing more. The
-  // direction of travel cannot be inferred: the first reading in the window is
-  // not where the patient started, and guessing it once congratulated a patient
-  // 10 lbs above their goal (live probe, 2026-09-13). "Reached" only within half
-  // a pound, where above and below stop meaning anything.
-  const gap = Math.round((latest - goal) * 10) / 10;
-
-  if (Math.abs(gap) < 0.5) return `${trend} You're at your goal of ${number(goal)} lbs.`;
-
-  return `${trend} ${number(Math.abs(gap))} lbs ${gap > 0 ? 'above' : 'below'} your goal of ${number(goal)} lbs.`;
-}
-
-function latestSummary(points, noun) {
-  return points.length < 2
-    ? `Your latest ${noun}. Log another and your trend starts here.`
-    : `Your latest ${noun}, from ${points.length} readings.`;
-}
-
+/**
+ * Every headline and sentence comes from the admin (`summaries`), so the portal
+ * and the mobile app say the same thing and neither works it out itself.
+ */
 function Charts({ data }) {
   const series = data?.series ?? {};
-  const goal = data?.goal?.weight ?? null;
+  const summaries = data?.summaries ?? {};
+  const goal = data?.goal ?? {};
   const weight = series.weight ?? [];
+  const bmi = series.bmi ?? [];
   const pressure = series.blood_pressure ?? [];
   const heart = series.heart_rate ?? [];
   const glucose = series.blood_glucose ?? [];
 
   return (
     <>
-      {weight.length > 0 ? (
+      {weight.length > 0 && summaries.weight ? (
         <TrendChart
           title="Weight"
-          headline={`${number(weight.at(-1).value)} lbs`}
+          headline={summaries.weight.headline}
           lines={[{ label: 'Weight', points: weight }]}
-          target={goal != null ? { value: goal, label: `Goal ${number(goal)}` } : null}
-          summary={weightSummary(weight, goal)}
+          target={goal.weight != null ? { value: goal.weight, label: `Goal ${goal.weight}` } : null}
+          markers={data?.markers ?? []}
+          summary={summaries.weight.text}
         />
       ) : data?.period === '1year' && (data?.items ?? []).some((vital) => vital.weight != null) ? (
         // Weights exist, just none this year: point at them rather than asking
@@ -102,39 +77,48 @@ function Charts({ data }) {
         </div>
       )}
 
-      {weight.length > 0 && goal == null ? (
+      {weight.length > 0 && goal.weight == null ? (
         <p className="prx-screen__action">
           <a href="/health/goal">Set a goal</a> and it will be drawn on your chart.
         </p>
       ) : null}
 
-      {pressure.length > 0 ? (
+      {bmi.length > 0 && summaries.bmi ? (
+        <TrendChart
+          title="BMI"
+          headline={summaries.bmi.headline}
+          lines={[{ label: 'BMI', points: bmi }]}
+          target={goal.bmi != null ? { value: goal.bmi, label: `At goal ${goal.bmi}` } : null}
+          summary={summaries.bmi.text}
+        />
+      ) : weight.length > 0 && data?.height == null ? (
+        <p className="prx-screen__action">
+          <a href="/health/log?add=height">Add your height</a> and your BMI is charted from every weight you log.
+        </p>
+      ) : null}
+
+      {pressure.length > 0 && summaries.blood_pressure ? (
         <TrendChart
           title="Blood pressure"
-          headline={`${pressure.at(-1).systolic}/${pressure.at(-1).diastolic}`}
+          headline={summaries.blood_pressure.headline}
           lines={[
             { label: 'Systolic', points: pressure.map((p) => ({ at: p.at, value: p.systolic })) },
             { label: 'Diastolic', tone: 'muted', points: pressure.map((p) => ({ at: p.at, value: p.diastolic })) },
           ]}
-          summary={latestSummary(pressure, 'blood pressure')}
+          summary={summaries.blood_pressure.text}
         />
       ) : null}
 
-      {heart.length > 0 ? (
-        <TrendChart
-          title="Heart rate"
-          headline={`${heart.at(-1).value} bpm`}
-          lines={[{ label: 'Heart rate', points: heart }]}
-          summary={latestSummary(heart, 'heart rate')}
-        />
+      {heart.length > 0 && summaries.heart_rate ? (
+        <TrendChart title="Heart rate" headline={summaries.heart_rate.headline} lines={[{ label: 'Heart rate', points: heart }]} summary={summaries.heart_rate.text} />
       ) : null}
 
-      {glucose.length > 0 ? (
+      {glucose.length > 0 && summaries.blood_glucose ? (
         <TrendChart
           title="Blood glucose"
-          headline={`${glucose.at(-1).value} mg/dL`}
+          headline={summaries.blood_glucose.headline}
           lines={[{ label: 'Blood glucose', points: glucose }]}
-          summary={latestSummary(glucose, 'blood glucose')}
+          summary={summaries.blood_glucose.text}
         />
       ) : null}
 
@@ -197,6 +181,8 @@ export default async function HealthPage({ searchParams }) {
             </nav>
 
             <Charts data={data} />
+
+            <LabTiles tiles={data?.labs ?? []} title="Key lab values" id="health-labs-title" href={(tile) => `/health/labs#b-${tile.key}`} />
 
             <h2 className="prx-section-title">Recent readings</h2>
             <ul className="prx-rows">

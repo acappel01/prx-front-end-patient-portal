@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { friendlyWhen } from '@/lib/when';
+
 /**
  * A live countdown for a tier-0 task.
  *
@@ -16,20 +18,21 @@ import { useEffect, useState } from 'react';
 const plural = (count, unit) => `in ${count} ${unit}${count === 1 ? '' : 's'}`;
 
 /**
- * Seconds for the last five minutes, minutes up to the hour, hours up to two
- * days, then days. An approval window is 48 hours, and "in 1798 min" is a
- * number nobody can read at a glance.
+ * Seconds for the last five minutes, minutes up to the hour, hours up to
+ * twelve, then the moment itself ("Tomorrow, 3:00 PM", "Fri, 3:00 PM"):
+ * "in 25 hours" made the patient work out a clock time, and a visit or a
+ * deadline a day away is planned around the time, not the count.
  */
-function format(remaining) {
+function format(remaining, target) {
   const totalSeconds = Math.floor(remaining / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const hours = Math.floor(minutes / 60);
 
   if (minutes < 5) return `${minutes}:${String(totalSeconds % 60).padStart(2, '0')}`;
   if (minutes < 60) return `in ${minutes} min`;
-  if (hours < 48) return plural(hours, 'hour');
+  if (hours < 12) return plural(hours, 'hour');
 
-  return plural(Math.floor(hours / 24), 'day');
+  return friendlyWhen(new Date(target));
 }
 
 export default function Countdown({ deadline, fallback }) {
@@ -45,13 +48,15 @@ export default function Countdown({ deadline, fallback }) {
     const tick = () => {
       const remaining = target - Date.now();
 
+      // A deadline already passed (a request the provider made yesterday) has
+      // nothing to count: the task's own chip says what it is.
       if (remaining <= 0) {
-        setLabel('now');
+        setLabel(fallback);
 
         return;
       }
 
-      setLabel(format(remaining));
+      setLabel(format(remaining, target));
     };
 
     tick();
@@ -60,7 +65,7 @@ export default function Countdown({ deadline, fallback }) {
     const interval = setInterval(tick, 1000);
 
     return () => clearInterval(interval);
-  }, [deadline]);
+  }, [deadline, fallback]);
 
   return (
     <span role="status" aria-live="polite">

@@ -10,12 +10,14 @@ the patient's own token. Nothing here is stored in this app.
 | Route | What it shows | Admin call | Files |
 |---|---|---|---|
 | `/record` | the hub: one row per screen below, each saying what is there now (latest order's status, next subscription or membership payment, or "Your card needs updating" with a badge). Rows for subscriptions and membership show only when the patient has one; the health lists only while `health_record` is on | `GET /patient/orders`, `GET /patient/subscriptions`, `GET /patient/memberships`, `GET /config` (modules) | `app/(portal)/record/page.jsx`, `components/record/BillingRows.jsx`, `components/ui/LinkRow.jsx` |
-| `/record/orders` | every order with a tracking link per parcel, "See every shipment", and **Order again** where the admin allows it | `GET /patient/orders`, `POST /patient/orders/{id}/order-again` | `app/(portal)/record/orders/page.jsx`, `components/record/OrderList.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
-| `/record/account` | profile, two-step status, messages we send, a copy of the record, "Need help?" (support phone and email from `contact`, the website from `brand.site_url`), sign-in activity and **Sign out**. Also one tap from every screen through the brand bar's account button | `GET /patient/profile`, `GET /patient/two-factor`, `GET /patient/security/events`, `GET /config` | `app/(portal)/record/account/page.jsx`, `components/account/ProfileDetails.jsx`, `components/account/TwoFactorStatusLink.jsx`, `components/account/SecurityHistory.jsx`, `components/ui/SignOutButton.jsx` |
-| `/record/orders/{id}` | every shipment of one order, with its status and tracking | `GET /patient/orders/{id}/tracking` | `app/(portal)/record/orders/[id]/page.jsx` |
-| `/record/health` | medications, allergies and conditions, each with add and remove | `GET /patient/health-record`, `POST /patient/health-record/{kind}`, `POST …/{kind}/{id}/remove`, `POST …/{kind}/search` | `app/(portal)/record/health/page.jsx`, `components/record/HealthRecordManager.jsx` |
+| `/record/orders` | every order with its progress track, a tracking link per parcel, "Track this order", the journey's action ("Answer your provider") when it waits on the patient, and **Order again** where the admin allows it | `GET /patient/orders`, `POST /patient/orders/{id}/order-again` | `app/(portal)/record/orders/page.jsx`, `components/record/OrderList.jsx`, `components/orders/OrderJourney.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
+| `/record/account` | profile (with the emergency contact and a link to change contact details), two-step status, messages we send, a copy of the record, "Need help?" (support phone and email from `contact`, the website from `brand.site_url`), sign-in activity and **Sign out**. Also one tap from every screen through the brand bar's account button | `GET /patient/profile`, `GET /patient/two-factor`, `GET /patient/security/events`, `GET /config` | `app/(portal)/record/account/page.jsx`, `components/account/ProfileDetails.jsx`, `components/account/TwoFactorStatusLink.jsx`, `components/account/SecurityHistory.jsx`, `components/ui/SignOutButton.jsx` |
+| `/record/orders/{id}` | one order: number, date, total and headline, the journey as a dated timeline, the action when it waits on the patient, every parcel with its tracking, and **Order again** | `GET /patient/orders/{id}` | `app/(portal)/record/orders/[id]/page.jsx`, `components/orders/OrderJourney.jsx` |
+| `/record/health` | medications, allergies and conditions, each with add and remove, when the list was last checked, and **Nothing has changed** (PRX-6a; an add or remove also counts as checked) | `GET /patient/health-record` (`confirmed.{kind}`), `POST /patient/health-record/{kind}`, `POST …/{kind}/{id}/remove`, `POST …/{kind}/search`, `POST …/{kind}/confirm` | `app/(portal)/record/health/page.jsx`, `components/record/HealthRecordManager.jsx` |
 | `/record/notifications` | a master switch and one switch per channel (email, text, in-app) | `GET` and `POST /patient/communication-preferences` | `app/(portal)/record/notifications/page.jsx`, `components/record/PreferencesForm.jsx` |
 | `/record/export` | ask for a copy of the record, then download it | `POST /patient/export`, `GET /patient/export/{id}`, `GET …/{id}/download` | `app/(portal)/record/export/page.jsx`, `components/record/ExportPanel.jsx`, `app/api/export/[id]/route.js` |
+| `/record/documents` | documents the provider shares (visit summaries, released lab reports, consents), newest first; each opens in a new tab through `app/api/documents/[id]`, which fetches a five-minute signed link at the tap and redirects (303, `no-store`, `no-referrer`), so no link sits in a page | `GET /patient/documents`, `GET /patient/documents/{id}/download` | `app/(portal)/record/documents/page.jsx`, `app/api/documents/[id]/route.js` |
+| `/record/account/contact` | the phone the care team calls and an emergency contact, saved to the clinical record. Blank fields are left as they are. Name, date of birth and email are corrected by the care team | `GET /patient/profile`, `POST /patient/profile` | `app/(portal)/record/account/contact/page.jsx`, `components/account/ContactForm.jsx`, `lib/format.js` `phoneDisplay` |
 | `/record/visits` | past visits, newest first | `GET /patient/encounters?per_page=50` | `app/(portal)/record/visits/page.jsx` |
 | `/record/membership` | each membership: price, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/memberships`, `POST /patient/memberships/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/membership/page.jsx`, `components/record/MembershipCard.jsx`, `components/record/BillingRows.jsx`, `components/record/renewals/*`, `components/payments/**`, `lib/payments/*`, `lib/paymentPage.js` |
 | `/record/subscriptions` | each site-billed subscription: what renews and how often, the total each renewal, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/subscriptions`, `POST /patient/subscriptions/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/subscriptions/page.jsx`, `components/record/SubscriptionCard.jsx`, `components/record/BillingRows.jsx`, `components/record/renewals/*`, `components/payments/**` |
@@ -32,6 +34,28 @@ own screen. A row reads the same endpoint its screen does, so the hub never show
 screen would not. The hub does not redirect a session that still has to set up two-step
 verification (it does not use `Screen`): subscriptions and membership stay reachable, as they must,
 and opening Orders sends that session to set-up as before.
+
+## Order journey
+
+Every order carries `journey` from the admin: `{state, headline, action, steps}`, with steps
+`placed`, `review` (only when a visit is linked), `preparing`, `shipped`, `delivered`, each
+`{key, label, state, at, detail}`. The admin builds it from the visit, the order and its parcels
+(backend `PatientOrderJourney`, documented in the admin's `docs/portal/dev.md`), so this app only
+draws it and never decides where an order is. A future app reads the same field.
+
+`components/orders/OrderJourney.jsx` draws it two ways:
+
+- `full`: the order screen's vertical timeline. A tick for done, a brand ring for now, `!` in the
+  warning colour for "needs you", `×` in the urgent colour where it stopped, hollow for upcoming.
+  Each step shows its detail and its date (`LocalTime`, the patient's zone).
+- `compact`: one segmented bar with the step names under it, on Home and in the orders list.
+  Skipped steps are left out. The current step's name is bold; a hidden line gives screen readers
+  "Step 2 of 5: Provider review".
+
+Colours are the theme's (`--prx-brand`, `--prx-warn`, `--prx-urgent`), so each brand's journey
+is in its own colours. Home shows `current_order` from `/patient/home` as **Your order**
+(`components/orders/CurrentOrder.jsx`): headline, the compact track, the action when there is one,
+and "Track this order". It is absent when nothing is on its way.
 
 ## Shipments
 
@@ -51,7 +75,7 @@ admin checks the order is the patient's, fills a fresh cart with what is still o
 prices) and answers `{url, added, unavailable}`. `url` is the storefront checkout with a one-use,
 five-minute `#handoff=` token; the cart rides on that token, never in the URL.
 
-- `OrderAgainButton` opens `url` with a full navigation straight away, unless `unavailable` names
+- `OrderAgainButton` (a wrapper of the shared `components/checkout/HandoffButton.jsx`, also the Shop's Buy) opens `url` with a full navigation straight away, unless `unavailable` names
   items no longer sold: then it lists them and offers **Continue to checkout** (a plain link to the
   same `url`).
 - The URL must look like `https://…/checkout#handoff=<43 chars>`; anything else is treated as a

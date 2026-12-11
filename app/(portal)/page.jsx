@@ -1,4 +1,7 @@
 import ActionStack from '@/components/stack/ActionStack';
+import CurrentOrder from '@/components/orders/CurrentOrder';
+import ComingUp from '@/components/home/ComingUp';
+import QuickActions from '@/components/home/QuickActions';
 import ProgressSummary from '@/components/stack/ProgressSummary';
 import TwoFactorPrompt from '@/components/account/TwoFactorPrompt';
 import Reference from '@/components/ui/Reference';
@@ -78,8 +81,14 @@ export default async function HomePage() {
   return (
     <>
       <h1>{data?.greeting ?? 'Your care'}</h1>
-      <TwoFactorPrompt />
+      {/* Clinical first: what the patient owes their care, then their order,
+          then what's ahead. The two-step nudge protects the account but asks
+          nothing of their treatment, so it waits below. */}
       <ActionStack tasks={data?.tasks ?? []} />
+      <CurrentOrder order={data?.current_order} />
+      <ComingUp items={data?.coming_up} />
+      <QuickActions actions={data?.quick_actions} />
+      <TwoFactorPrompt />
       <ProgressSummary summary={data?.summary} />
     </>
   );
