@@ -1746,3 +1746,22 @@ h2[tabindex='-1']:focus { outline: none; }
   &__steps { margin-bottom: .5rem; }
   &__note { font-size: .8125rem; margin: 0; }
 }
+
+// Safety notes on Care: calm, never alarming; the words carry it.
+.prx-safety__note {
+  border-left: 3px solid var(--prx-warn);
+  p { margin: .25rem 0; }
+}
+
+.prx-health-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-top: .5rem;
+}
+
+.prx-health-list__checked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+
+.prx-doc { display: inline-flex; gap: .75rem; align-items: flex-start; }

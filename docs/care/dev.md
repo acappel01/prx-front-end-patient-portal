@@ -8,7 +8,7 @@ here.
 
 | Route | What it shows | Admin call | Files |
 |---|---|---|---|
-| `/care` | the approvals notice, each current prescription (directions first, instructions, dose schedule, supply, status, refills, prescriber), then past prescriptions collapsed | `GET /patient/care` (`{current, past}`) and `GET /patient/approvals` (the notice) | `app/(portal)/care/page.jsx` |
+| `/care` | the approvals notice, each current prescription (directions first, instructions, dose schedule, supply, status, refills, prescriber), the provider-reviewed safety notes, then past prescriptions collapsed | `GET /patient/care` (`{current, past, safety_notes}`) and `GET /patient/approvals` (the notice) | `app/(portal)/care/page.jsx` |
 | `/care/approvals` | items the provider added after the visit | see [Approvals](../approvals/dev.md) | `app/(portal)/care/approvals/page.jsx` |
 
 Shared pieces:
@@ -30,4 +30,7 @@ Shared pieces:
   first.
 - **No clinical notes.** The admin's `prescriptions` spec drops the provider's `clinical_notes`;
   only what was written for the patient (directions, instructions) is shown.
+- **Safety notes are the provider's words.** Only notes the provider reviewed come (PRX-6e), with
+  who reviewed them and whether they were discussed with the patient. The screen adds no advice of
+  its own, only a link to Talk.
 - **Drafts never show**, and past prescriptions are collapsed so they never read as current.

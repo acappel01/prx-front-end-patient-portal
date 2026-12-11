@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { adminFetch } from '@/lib/adminApi';
+import { phoneDisplay } from '@/lib/format';
 
 /**
  * "Your details" on Record — name, date of birth, contact and patient number as
  * the clinical provider holds them.
  *
  * Read live on every visit (`GET /patient/profile`); the admin keeps only the
- * provider's identifiers, never a copy of the demographics. If something here is
- * wrong, the provider's record is what needs correcting, so the screen points to
- * the care team rather than offering an edit that would change only our copy.
+ * provider's identifiers, never a copy of the demographics. Contact details (the
+ * phone the care team calls, an emergency contact) are edited on the provider's
+ * record from Contact details; identity (name, date of birth, email) is
+ * corrected by the care team, who verify it.
  *
  * Quiet on failure and for an account with no record yet.
  */
@@ -34,8 +36,14 @@ export default async function ProfileDetails() {
     ['Name', name || null],
     ['Date of birth', formatDob(profile.dob)],
     ['Email', profile.email],
-    ['Phone', profile.phone],
+    ['Phone', phoneDisplay(profile.phone)],
     ['Patient number', profile.patient_number],
+    [
+      'Emergency contact',
+      [profile.emergency_contact_name, profile.emergency_contact_relationship ? `(${profile.emergency_contact_relationship})` : null, phoneDisplay(profile.emergency_contact_phone)]
+        .filter(Boolean)
+        .join(' ') || null,
+    ],
   ].filter(([, value]) => value);
 
   if (rows.length === 0) return null;
@@ -51,8 +59,11 @@ export default async function ProfileDetails() {
           </div>
         ))}
       </dl>
+      <p className="prx-screen__action">
+        <Link href="/record/account/contact">{profile.emergency_contact_name ? 'Change contact details' : 'Add an emergency contact'}</Link>
+      </p>
       <p className="prx-security__note prx-muted">
-        Something wrong? <Link href="/talk">Message your care team</Link> and they&rsquo;ll update your record.
+        Name, date of birth or email wrong? <Link href="/talk">Message your care team</Link> and they&rsquo;ll update your record.
       </p>
     </section>
   );

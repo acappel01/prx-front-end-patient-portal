@@ -48,6 +48,7 @@ export default async function RecordPage() {
           />
         ) : null}
         <LinkRow href="/record/visits" icon="calendar" label="Past visits" detail="Your consultations and their outcome" />
+        <LinkRow href="/record/documents" icon="file" label="Your documents" detail="Visit summaries, lab reports and more" />
       </LinkGroup>
 
       <LinkGroup title="Account" id="record-account">

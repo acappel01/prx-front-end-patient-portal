@@ -49,6 +49,10 @@ describe('proxy allowlist', () => {
     assert.ok(!isAllowed('GET', `/patient/orders/${ID}/order-again`));
     assert.ok(!isAllowed('POST', '/patient/orders/not-a-uuid/order-again'));
     assert.ok(!isAllowed('POST', `/patient/orders/${ID}/refund`));
+    assert.ok(isAllowed('POST', '/patient/health-record/medications/confirm'));
+    assert.ok(!isAllowed('POST', '/patient/health-record/vitals/confirm'));
+    assert.ok(isAllowed('POST', '/patient/profile'));
+    assert.ok(!isAllowed('GET', '/patient/profile'), 'the profile read stays on the server screen');
     assert.ok(!isAllowed('POST', '/patient/checkout-handoff'), 'the plain handoff has no screen yet');
   });
 
