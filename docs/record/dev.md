@@ -2,7 +2,7 @@
 
 The Record tab holds what a patient looks up or keeps current: orders and their shipments, the
 lists a provider relies on (medications, allergies, conditions), the messages we send, a copy of
-the record, past visits, and a membership if they have one. Every screen reads the admin, and the admin reads the provider with
+the record, past visits, and the memberships and subscriptions they pay for. Every screen reads the admin, and the admin reads the provider with
 the patient's own token. Nothing here is stored in this app.
 
 ## Screens
@@ -15,7 +15,8 @@ the patient's own token. Nothing here is stored in this app.
 | `/record/notifications` | a master switch and one switch per channel (email, text, in-app) | `GET` and `POST /patient/communication-preferences` | `app/(portal)/record/notifications/page.jsx`, `components/record/PreferencesForm.jsx` |
 | `/record/export` | ask for a copy of the record, then download it | `POST /patient/export`, `GET /patient/export/{id}`, `GET …/{id}/download` | `app/(portal)/record/export/page.jsx`, `components/record/ExportPanel.jsx`, `app/api/export/[id]/route.js` |
 | `/record/visits` | past visits, newest first | `GET /patient/encounters?per_page=50` | `app/(portal)/record/visits/page.jsx` |
-| `/record/membership` | each membership: price, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/memberships`, `POST /patient/memberships/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/membership/page.jsx`, `components/record/MembershipCard.jsx`, `components/record/MembershipLink.jsx`, `components/payments/**`, `lib/payments/*`, `lib/paymentPage.js` |
+| `/record/membership` | each membership: price, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/memberships`, `POST /patient/memberships/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/membership/page.jsx`, `components/record/MembershipCard.jsx`, `components/record/MembershipLink.jsx`, `components/record/renewals/*`, `components/payments/**`, `lib/payments/*`, `lib/paymentPage.js` |
+| `/record/subscriptions` | each site-billed subscription: what renews and how often, the total each renewal, next payment or end date, the card and its expiry, past-due and expiring-card notices, Update card, and Cancel or Undo | `GET /patient/subscriptions`, `POST /patient/subscriptions/{id}/cancel`, `POST …/{id}/resume`, `GET …/{id}/gateway-config`, `POST …/{id}/card` | `app/(portal)/record/subscriptions/page.jsx`, `components/record/SubscriptionCard.jsx`, `components/record/SubscriptionLink.jsx`, `components/record/renewals/*`, `components/payments/**` |
 
 Browser calls go through `lib/portalClient.js` and the `/api/portal` proxy. Each write is listed
 in `lib/portalProxy.js`; anything not listed is refused before it leaves this app.
@@ -77,9 +78,40 @@ the patient stop it.
   `membership.card_expiring` email trigger), the screen says so; a past-due notice already asks
   for a new card and adds that updating it retries the payment.
 
+## Subscriptions
+
+A subscription is bought through the storefront's checkout when the site bills renewals itself
+(the admin's Settings > Subscription terms "Who bills renewals" = this site). This screen is the
+membership screen's twin, built from the same pieces:
+
+- The Record link shows only for a patient with one (`SubscriptionLink` reads the same list).
+- Never a portal module, never behind two-step verification: cancelling online has to be as easy
+  as buying online was (several states' auto-renewal laws). The admin enforces this.
+- Cancel asks once more inline: active until the end of the paid period, or ends now when past due
+  or not prescribed yet (`status` `pending`). Undo ("Keep my subscription") shows until the period
+  ends. Which buttons show is the admin's `can_cancel` / `can_resume` / `can_update_card`.
+- A pending subscription says it starts when the provider approves it; it can still take a new card.
+
+## The shared pieces (`components/record/renewals/`)
+
+Both cards are composed from these, so a fix lands once:
+
+| File | Does |
+|---|---|
+| `useCardUpdate.js` | The Update card flow: open (reloading under the payment policy first when needed, `?update=<id>`), tokenise, `POST {base}/{id}/card`, the confirmation line from `meta.renewal` (`renewalNote`). |
+| `useRenewalActions.js` | Cancel and Undo (`POST {base}/{id}/cancel` / `resume`) and the confirm step's state. |
+| `CardUpdateForm.jsx` | The open card form: `PaymentFields` against `{base}/{id}/gateway-config`, Save, Keep the current card. |
+| `CardRow.jsx` | The Card row (brand, last four, expiry). |
+| `RenewalNotices.jsx` | The card-change result, expired or expiring card, and past-due notices. |
+
+The wording that differs (founding rate, pending, "membership" or "subscription") stays in each card.
+
 ### Updating the card
 
-**Update card** shows when the admin's `can_update_card` is true (active or past due).
+**Update card** shows when the admin's `can_update_card` is true (a membership: active or past due;
+a subscription: anything not ended). The steps below say membership; a subscription is the same
+against `/patient/subscriptions/{id}/…`. The admin keeps the card on the renewal's own merchant
+account while that account can still take it.
 
 1. `PaymentFields` (`components/payments/`) asks the admin which gateway to tokenise against
    (`GET /patient/memberships/{id}/gateway-config`: an account that takes recurring charges, with
@@ -93,7 +125,7 @@ the patient stop it.
 3. The admin stores the card and, when a payment is past due, charges it at once. The reply's
    `meta.renewal` (`renewed`, `failed`, `lapsed`, or null) picks the confirmation line.
 
-**The payment policy.** Gateway scripts may load only on `/record/membership`
+**The payment policy.** Gateway scripts may load only on `/record/membership` and `/record/subscriptions`
 (`lib/securityHeaders.js`, `PAYMENT_PATHS`, `GATEWAY_SOURCES`); see
 [Security](../security/dev.md). A client-side navigation keeps the policy the document first
 loaded with, so the root layout writes `data-payment-csp="on|off"` on `<html>` from the middleware's
@@ -106,7 +138,7 @@ link is a plain `<a>`, so it is a full load already.
 - No clinical value in a URL or a log line. That is why terminology search is a POST with the
   term in the body: a GET would write "HIV" into the access log of this app and the admin.
 - A failed write here may offer "try again", because none of them moves money (cancelling and
-  undoing a membership charge nothing). Updating a membership's card may charge a past-due
+  undoing a membership or subscription charge nothing). Updating a card may charge a past-due
   payment, but the admin's renewal is idempotent, so trying again never charges twice. Approvals are
   the exception and never offer a retry after an uncertain outcome (see
   [Approvals](../approvals/dev.md)).
