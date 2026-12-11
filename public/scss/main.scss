@@ -363,6 +363,35 @@ h2 { font-size: 1.0625rem; font-weight: 600; }
 
     a { color: var(--prx-brand); min-height: 44px; display: inline-flex; align-items: center; }
   }
+
+  // "Order again": a past order's items in a cart at the storefront checkout.
+  &__again {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem 1rem;
+    padding: 0 0 .75rem;
+
+    .prx-row__meta, .prx-field__error, .prx-reference { flex-basis: 100%; margin: 0; }
+  }
+
+  &__again-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--prx-action);
+    border-radius: var(--prx-radius-sm);
+    background: transparent;
+    color: var(--prx-action);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background: var(--prx-action); color: var(--prx-action-ink); }
+    &[disabled] { opacity: .6; cursor: progress; }
+  }
 }
 
 .prx-muted { color: var(--prx-ink-2); }
