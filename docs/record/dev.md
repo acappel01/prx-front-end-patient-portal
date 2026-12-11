@@ -9,7 +9,7 @@ the patient's own token. Nothing here is stored in this app.
 
 | Route | What it shows | Admin call | Files |
 |---|---|---|---|
-| `/record` | orders with a tracking link per parcel, then links to the screens below | `GET /patient/orders`, `GET /config` (modules) | `app/(portal)/record/page.jsx`, `components/record/TrackingLinks.jsx` |
+| `/record` | orders with a tracking link per parcel and **Order again** where the admin allows it, then links to the screens below | `GET /patient/orders`, `GET /config` (modules), `POST /patient/orders/{id}/order-again` | `app/(portal)/record/page.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
 | `/record/orders/{id}` | every shipment of one order, with its status and tracking | `GET /patient/orders/{id}/tracking` | `app/(portal)/record/orders/[id]/page.jsx` |
 | `/record/health` | medications, allergies and conditions, each with add and remove | `GET /patient/health-record`, `POST /patient/health-record/{kind}`, `POST …/{kind}/{id}/remove`, `POST …/{kind}/search` | `app/(portal)/record/health/page.jsx`, `components/record/HealthRecordManager.jsx` |
 | `/record/notifications` | a master switch and one switch per channel (email, text, in-app) | `GET` and `POST /patient/communication-preferences` | `app/(portal)/record/notifications/page.jsx`, `components/record/PreferencesForm.jsx` |
@@ -27,6 +27,30 @@ An order split across pharmacies has one shipment per pharmacy. The admin drops 
 and the carrier before the response reaches this app, so a patient sees "Shipment 1 of 2", its
 status and its tracking link, not which pharmacy filled it. When the provider returns no shipment
 rows, the page falls back to the order's own tracking.
+
+## Order again
+
+A past order shows **Order again** only where the admin's order row says `can_order_again: true`
+(Settings > Returning patients allows it, the order was placed through this site so the admin has
+its items, and at least one is still on sale). This app decides none of that.
+
+Nothing is bought in the portal. The press calls `POST /patient/orders/{id}/order-again`; the
+admin checks the order is the patient's, fills a fresh cart with what is still on sale (today's
+prices) and answers `{url, added, unavailable}`. `url` is the storefront checkout with a one-use,
+five-minute `#handoff=` token; the cart rides on that token, never in the URL.
+
+- `OrderAgainButton` opens `url` with a full navigation straight away, unless `unavailable` names
+  items no longer sold: then it lists them and offers **Continue to checkout** (a plain link to the
+  same `url`).
+- The URL must look like `https://…/checkout#handoff=<43 chars>`; anything else is treated as a
+  failure rather than followed.
+- A refusal shows the admin's sentence (404 "can't reorder this one", 422 nothing on sale, 409 off);
+  a 5xx or a dropped connection shows a generic line and, for a 5xx, the Reference. Trying again is
+  safe: it only builds another cart.
+- The storefront spends the token (`POST /checkout/sign-in/handoff`), signs the patient in on its
+  checkout and adopts the cart (`useCheckoutHandoff` in the storefront).
+
+The admin side is documented in the admin's `docs/checkout-flows/dev.md` (Order again).
 
 ## Medications, allergies and conditions
 

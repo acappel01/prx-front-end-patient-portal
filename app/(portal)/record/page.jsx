@@ -1,5 +1,6 @@
 import ProfileDetails from '@/components/account/ProfileDetails';
 import MembershipLink from '@/components/record/MembershipLink';
+import OrderAgainButton from '@/components/record/OrderAgainButton';
 import SubscriptionLink from '@/components/record/SubscriptionLink';
 import TrackingLinks from '@/components/record/TrackingLinks';
 import SecurityHistory from '@/components/account/SecurityHistory';
@@ -65,6 +66,8 @@ export default async function RecordPage() {
                     <a href={`/record/orders/${order.id}`}>See every shipment</a>
                   </p>
                 ) : null}
+                {/* The admin says where it would work: this site's order, something still on sale, the setting on. */}
+                {order.id && order.can_order_again === true ? <OrderAgainButton orderId={order.id} /> : null}
               </li>
             ))}
           </ul>
