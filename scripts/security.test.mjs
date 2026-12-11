@@ -44,6 +44,14 @@ describe('proxy allowlist', () => {
     assert.ok(!isAllowed('POST', '/patient/auth/login'));
   });
 
+  it('allows Order again on one order by uuid, and nothing else under an order', () => {
+    assert.ok(isAllowed('POST', `/patient/orders/${ID}/order-again`));
+    assert.ok(!isAllowed('GET', `/patient/orders/${ID}/order-again`));
+    assert.ok(!isAllowed('POST', '/patient/orders/not-a-uuid/order-again'));
+    assert.ok(!isAllowed('POST', `/patient/orders/${ID}/refund`));
+    assert.ok(!isAllowed('POST', '/patient/checkout-handoff'), 'the plain handoff has no screen yet');
+  });
+
   it('keeps out the entries removed with no screen behind them', () => {
     assert.ok(!isAllowed('GET', '/patient/scheduling/slots'));
     assert.ok(!isAllowed('POST', '/patient/appointments'));
