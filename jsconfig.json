@@ -16,6 +16,6 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["app/**/*.js", "app/**/*.jsx", "components/**/*.jsx", "lib/**/*.js", "middleware.js", "instrumentation.js", "types/**/*.d.ts"],
+  "include": ["app/**/*.js", "app/**/*.jsx", "components/**/*.jsx", "lib/**/*.js", "site/**/*.js", "site/**/*.jsx", "middleware.js", "instrumentation.js", "types/**/*.d.ts"],
   "exclude": ["node_modules", ".next"]
 }

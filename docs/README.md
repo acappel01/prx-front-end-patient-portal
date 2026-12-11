@@ -17,5 +17,6 @@ gitignored. Do not add them here.
 | [Messaging](messaging/dev.md) | threads, polling with the provider's cursor, pausing, starting a conversation | — |
 | [Lab results](labs/dev.md) | results list, flags, charts with the normal range, featured values, release and critical rules | — |
 | [Vitals](vitals/dev.md) | capture and list, and why a failed save never offers a retry | — |
+| [Brand forks](forks/dev.md) | a brand's own fork: the Sync framework pull request, where fork code goes | — |
 
 - [`getting-started/dev.md`](getting-started/dev.md): stack, environment variables, how to run it, where things live, how to add a screen

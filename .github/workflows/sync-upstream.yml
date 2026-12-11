@@ -1,0 +1,120 @@
+# Opens (or refreshes) a pull request that merges the framework patient portal's main
+# branch into this brand fork's main, so framework updates arrive as a PR to
+# review instead of something someone has to remember to do.
+#
+# Runs when the framework's main changes (the framework's notify-forks
+# workflow sends a `framework-updated` event), weekly as a fallback, and on
+# demand (Actions > Sync framework > Run workflow). Nothing merges on its own:
+# a person reviews and merges the PR. A merge conflict stops the run with a
+# note in the job log; resolve it locally with
+#   git fetch upstream && git merge upstream/main
+#
+# The fork's own code belongs in site/ and app/(site)/ (see docs/forks/dev.md);
+# a change to a framework file is a future merge conflict.
+#
+# Setup, once per fork:
+# - Secret FRAMEWORK_TOKEN: optional while the framework portal repository is
+#   public. If it is ever made private, a fine-grained token with Contents:
+#   read on prx-front-end-patient-portal (this repo's own GITHUB_TOKEN cannot
+#   read another private repository).
+# - Secret SYNC_TOKEN: a fine-grained token on this repository with Contents,
+#   Workflows and Pull requests: read and write. GitHub never lets the built-in
+#   GITHUB_TOKEN push a change to .github/workflows, and framework updates
+#   include those files. Without it the run falls back to GITHUB_TOKEN, which
+#   works only while an update leaves the workflow files alone, and needs
+#   Settings > Actions > General > "Allow GitHub Actions to create and approve
+#   pull requests".
+name: Sync framework
+
+on:
+  repository_dispatch:
+    types: [framework-updated]
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# A framework merge dispatches this, and a hand-run or the weekly schedule can
+# land at the same moment. Two runs pushing framework-sync at once make the
+# second fail with "stale info" though the first already opened the PR, so
+# runs queue instead of racing.
+concurrency:
+  group: framework-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: github.com/acappel01/prx-front-end-patient-portal.git
+  BRANCH: framework-sync
+
+jobs:
+  sync:
+    # This file ships with the framework so every fork gets it, and gets its
+    # fixes, by merging upstream. It does nothing in the framework itself.
+    if: github.repository != 'acappel01/prx-front-end-patient-portal'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream/main into a sync branch
+        id: merge
+        env:
+          FRAMEWORK_TOKEN: ${{ secrets.FRAMEWORK_TOKEN }}
+          PUSH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The framework portal is public, so the token is needed only if
+          # that ever changes.
+          if [ -n "$FRAMEWORK_TOKEN" ]; then
+            git remote add upstream "https://x-access-token:${FRAMEWORK_TOKEN}@${UPSTREAM}"
+          else
+            git remote add upstream "https://${UPSTREAM}"
+          fi
+          # actions/checkout leaves this repository's GITHUB_TOKEN as an auth
+          # header for every github.com URL, and git sends it in place of the
+          # token in the upstream URL, so the private framework answers "not
+          # found". Clear it for this one fetch.
+          git -c http.https://github.com/.extraheader= fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with the framework."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git checkout -B "$BRANCH"
+          if ! git merge --no-edit upstream/main; then
+            # A conflict can't be pushed as a PR. Name the files and stop.
+            files=$(git diff --name-only --diff-filter=U | paste -sd ' ' -)
+            echo "::error::The framework update conflicts with this site in: ${files}. Merge it by hand: git fetch upstream && git merge upstream/main, resolve, open a PR. The next run will then find this site up to date."
+            exit 1
+          fi
+          # Push as PUSH_TOKEN, not checkout's header, so workflow files can go.
+          git remote set-url --push origin "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git -c http.https://github.com/.extraheader= push --force-with-lease origin "$BRANCH"; then
+            if [ "$HAS_SYNC_TOKEN" != "true" ]; then
+              echo "::error::The push was refused. If the log above says \"without workflows permission\", this update changes .github/workflows: add the SYNC_TOKEN secret (see the note at the top of this file)."
+            fi
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # gh prefers a remote named "upstream" when picking its repo, which
+          # would point it at the framework. Pin it to this fork.
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            echo "The sync pull request is already open; the push above updated it."
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "Merge framework portal updates" \
+              --body "Merges the latest \`main\` of prx-front-end-patient-portal. Review the framework changes, run \`npm run build\`, then merge. Opened by the Sync framework workflow."
+          fi

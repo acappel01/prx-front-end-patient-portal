@@ -1,0 +1,48 @@
+# Tells every brand fork of the patient portal that the framework changed, so each
+# fork's "Sync framework" workflow opens its merge PR right away instead of
+# waiting for its weekly run. Nothing is pushed to a fork from here: each fork pulls
+# and opens its own PR for a person to review.
+#
+# Setup, once, in this repository:
+# - Variable FORK_REPOS (Settings > Secrets and variables > Actions >
+#   Variables): the forks to notify, comma-separated, such as
+#   "your-org/<brand>-portal". A new brand fork is one more name here
+#   (scripts/provision/new-site.sh adds it).
+# - Secret FORKS_DISPATCH_TOKEN: a fine-grained token with Contents: read and
+#   write on every fork in FORK_REPOS (GitHub requires write access to send a
+#   repository_dispatch event).
+name: Notify client forks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # Forks receive this file with every sync; only the framework notifies.
+    if: github.repository == 'acappel01/prx-front-end-patient-portal' && vars.FORK_REPOS != ''
+    steps:
+      - name: Send framework-updated to each fork
+        env:
+          GH_TOKEN: ${{ secrets.FORKS_DISPATCH_TOKEN }}
+          FORK_REPOS: ${{ vars.FORK_REPOS }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Add the FORKS_DISPATCH_TOKEN secret. See the note at the top of this file."
+            exit 1
+          fi
+          failed=0
+          for repo in ${FORK_REPOS//,/ }; do
+            if gh api "repos/$repo/dispatches" -f event_type=framework-updated -f "client_payload[sha]=$SHA" --silent; then
+              echo "Notified $repo"
+            else
+              echo "::warning::Could not notify $repo"
+              failed=1
+            fi
+          done
+          exit $failed
