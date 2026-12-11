@@ -10,12 +10,16 @@ not see, and picks the featured values. This app lays them out. Nothing is store
 |---|---|---|---|
 | `/health/labs` | a critical notice, a "not yet reviewed" notice, the featured values as tiles, every value (tap to open its chart and history), then the lab orders | `GET /patient/labs` | `app/(portal)/health/labs/page.jsx` |
 | `/health/labs/{id}` | one order: each test, its values with the normal range and flag, and notes the provider wrote for the patient | `GET /patient/labs/{id}` | `app/(portal)/health/labs/[id]/page.jsx` |
-| `/health` | links to Lab results when the `labs` module is on; redirects to `/health/labs` when health tracking (`vitals`) is off | `GET /config` | `app/(portal)/health/page.jsx` |
+| `/health` | the featured values as tiles (when any are featured), and a link to Lab results when the `labs` module is on; redirects to `/health/labs` when health tracking (`vitals`) is off | `GET /config` | `app/(portal)/health/page.jsx` |
 
 Shared pieces:
 
 - `components/labs/LabFlag.jsx`: the badge. Word, glyph and colour, never colour alone.
-- `lib/labs.js`: wording (`flagOf`, `rangeText`, `changeText`, `formatValue`). It words the admin's
+- `components/labs/LabTiles.jsx`: the featured values as tiles (label, value, `Sparkline`, flag,
+  date). Lab results ("Your key values") and Health ("Key lab values", from `/patient/health/series`
+  `labs`) both use it. `components/charts/Sparkline.jsx` is the tile's small line against the
+  normal range; decorative and hidden from screen readers, because the tile says it in words.
+- `lib/labs.js`: wording (`flagOf`, `rangeText`, `changeText`, `formatValue`, `labDate`). It words the admin's
   verdict and never says whether a value is good or bad for the patient.
 - `components/charts/TrendChart.jsx`: the same chart as Health, with `band` (the normal range,
   shaded and labelled, either end may be open), `marks` (every reading drawn by severity) and

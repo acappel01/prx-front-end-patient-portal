@@ -20,6 +20,9 @@ import LocalTime from '@/components/ui/LocalTime';
  *   plain-English sentence under the chart is what most people actually read.
  * - Colour never carries meaning alone: the goal line is labelled, the value is
  *   written out.
+ * - A moment that explains the line (a treatment start) is an upright dashed
+ *   line with a number, and the number is written out under the chart with its
+ *   date, so the chart is never the only place it is said.
  * - A lab value carries its normal range as a shaded, labelled band, and each
  *   reading is marked by how it reads against it: outside the range a larger
  *   dot, critical a ringed one. The words are in the list beside the chart.
@@ -42,6 +45,7 @@ import LocalTime from '@/components/ui/LocalTime';
  * @param {string} props.summary  one sentence, already composed by the caller
  * @param {string} props.headline the latest value as it should read, e.g. "196.4 lbs"
  * @param {boolean} [props.bare]  no visible title or headline, for a chart inside a row that already shows both (still named for screen readers)
+ * @param {Array<{at: string, label: string}>} [props.markers]  moments drawn as numbered upright lines (a treatment start), listed in words under the chart
  */
 
 const WIDTH = 320;
@@ -52,9 +56,10 @@ function round(value) {
   return Math.round(value * 10) / 10;
 }
 
-export default function TrendChart({ title, lines, target = null, band = null, summary, headline, bare = false }) {
+export default function TrendChart({ title, lines, target = null, band = null, summary, headline, bare = false, markers = [] }) {
   const points = lines.flatMap((line) => line.points);
-  const times = points.map((point) => Date.parse(point.at)).filter((time) => !Number.isNaN(time));
+  const placedMarkers = markers.filter((marker) => !Number.isNaN(Date.parse(marker.at)));
+  const times = [...points, ...placedMarkers].map((point) => Date.parse(point.at)).filter((time) => !Number.isNaN(time));
 
   // Nothing placeable on a time axis. The admin drops unparseable instants, so
   // this is defence in depth — without it `new Date(Infinity)` throws below.
@@ -144,6 +149,16 @@ export default function TrendChart({ title, lines, target = null, band = null, s
           </g>
         ) : null}
 
+        {placedMarkers.map((marker, index) => (
+          <g key={`${marker.at}-${index}`} className="prx-chart__marker">
+            <line x1={x(marker.at)} x2={x(marker.at)} y1={PAD.top} y2={HEIGHT - PAD.bottom} />
+            <circle cx={x(marker.at)} cy={PAD.top} r="6" />
+            <text x={x(marker.at)} y={PAD.top + 3} textAnchor="middle">
+              {index + 1}
+            </text>
+          </g>
+        ))}
+
         {lines.map((line) => {
           if (line.points.length === 0) return null;
 
@@ -152,6 +167,18 @@ export default function TrendChart({ title, lines, target = null, band = null, s
 
           return (
             <g key={line.label} className={`prx-chart__line ${tone}`}>
+              {/* A soft fill under a chart's only line gives it weight on a
+                  phone; two lines would overlap, so they stay as strokes. */}
+              {line.points.length > 1 && lines.length === 1 ? (
+                <polygon
+                  className="prx-chart__area"
+                  points={[
+                    `${x(line.points[0].at)},${HEIGHT - PAD.bottom}`,
+                    ...line.points.map((point) => `${x(point.at)},${y(point.value)}`),
+                    `${x(line.points.at(-1).at)},${HEIGHT - PAD.bottom}`,
+                  ].join(' ')}
+                />
+              ) : null}
               {line.points.length > 1 ? (
                 <polyline points={line.points.map((point) => `${x(point.at)},${y(point.value)}`).join(' ')} />
               ) : null}
@@ -191,6 +218,19 @@ export default function TrendChart({ title, lines, target = null, band = null, s
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {placedMarkers.length > 0 ? (
+        <ol className="prx-chart__markers">
+          {placedMarkers.map((marker, index) => (
+            <li key={`${marker.at}-${index}`}>
+              <span className="prx-chart__marker-key" aria-hidden="true">
+                {index + 1}
+              </span>
+              {marker.label} <span className="prx-muted">· <LocalTime value={marker.at} format="date" /></span>
+            </li>
+          ))}
+        </ol>
       ) : null}
 
       <figcaption className="prx-chart__summary">{summary}</figcaption>

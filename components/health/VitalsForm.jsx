@@ -89,11 +89,30 @@ const OTHERS = [
 
 const FIELDS = [WEIGHT, SYSTOLIC, DIASTOLIC, ...OTHERS];
 
+// Height in feet and inches (US units), sent as one `height_inches`. Taken once,
+// it lets Health chart BMI from every weight the patient logs after it.
+const HEIGHT_FT = { name: 'height_ft', label: 'Feet', min: 1, max: 9, step: '1' };
+const HEIGHT_IN = { name: 'height_in', label: 'Inches', min: 0, max: 11.9, step: '0.5' };
+const HEIGHT_MIN = 12;
+const HEIGHT_MAX = 120;
+
+function heightInches(values) {
+  const feet = values.height_ft.trim();
+  const inches = values.height_in.trim();
+
+  if (feet === '' && inches === '') return null;
+
+  return Number(feet || 0) * 12 + Number(inches || 0);
+}
+
 // Everything behind the disclosure. An error against any of these has to open
 // it, or the message renders where nobody can see it.
-const EXTRAS = [SYSTOLIC.name, DIASTOLIC.name, ...OTHERS.map((f) => f.name), 'notes'];
+const EXTRAS = [SYSTOLIC.name, DIASTOLIC.name, ...OTHERS.map((f) => f.name), HEIGHT_FT.name, HEIGHT_IN.name, 'height_inches', 'notes'];
 
-const EMPTY = Object.fromEntries([...FIELDS.map((f) => [f.name, '']), ['notes', '']]);
+const EMPTY = Object.fromEntries([...FIELDS.map((f) => [f.name, '']), [HEIGHT_FT.name, ''], [HEIGHT_IN.name, ''], ['notes', '']]);
+
+// Error keys with no input of their own, and the input that shows them.
+const ERROR_HOMES = { height_inches: 'height_inches' };
 
 function validate(values) {
   /** @type {Record<string, string>} */
@@ -123,14 +142,30 @@ function validate(values) {
   if (diastolic !== '' && systolic === '')
     errors.blood_pressure_systolic = 'Add the top number too.';
 
-  if (FIELDS.every((field) => values[field.name].trim() === '')) {
+  const height = heightInches(values);
+
+  if (height !== null) {
+    const parts = [values.height_ft, values.height_in].map((part) => part.trim());
+
+    if (parts.some((part) => part !== '' && !Number.isFinite(Number(part))) || values.height_ft.trim() === '') {
+      errors.height_inches = 'Enter your height in feet and inches, for example 5 ft 10 in.';
+    } else if (height < HEIGHT_MIN || height > HEIGHT_MAX || Number(values.height_in || 0) >= 12) {
+      errors.height_inches = 'Enter a height between 1 ft and 10 ft, with inches under 12.';
+    }
+  }
+
+  if (height === null && FIELDS.every((field) => values[field.name].trim() === '')) {
     errors.form = 'Add at least one measurement.';
   }
 
   return errors;
 }
 
-export default function VitalsForm() {
+/**
+ * @param {object} props
+ * @param {'height'} [props.focus]  open the extra measurements at height (Health's "Add your height")
+ */
+export default function VitalsForm({ focus }) {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [busy, setBusy] = useState(false);
@@ -181,6 +216,14 @@ export default function VitalsForm() {
     if (extrasNeedAttention && disclosureRef.current) disclosureRef.current.open = true;
   }, [extrasNeedAttention, errors]);
 
+  // Arriving from "Add your height": open the extras and put the cursor there.
+  useEffect(() => {
+    if (focus !== 'height' || !disclosureRef.current) return;
+
+    disclosureRef.current.open = true;
+    document.getElementById(HEIGHT_FT.name)?.focus();
+  }, [focus]);
+
   function set(name, value) {
     attemptKey.current = null;
     setValues((current) => ({ ...current, [name]: value }));
@@ -207,6 +250,10 @@ export default function VitalsForm() {
 
       if (raw !== '') body[field.name] = Number(raw);
     }
+
+    const height = heightInches(values);
+
+    if (height !== null) body.height_inches = Math.round(height * 10) / 10;
 
     if (values.notes.trim() !== '') body.notes = values.notes.trim();
 
@@ -260,7 +307,7 @@ export default function VitalsForm() {
         // a place nobody can see. Send it to the banner instead of dropping
         // it — that is the whole silent-failure class this endpoint keeps
         // producing, one layer up.
-        if (Object.hasOwn(EMPTY, name)) mapped[name] = text;
+        if (Object.hasOwn(EMPTY, name) || Object.hasOwn(ERROR_HOMES, name)) mapped[name] = text;
         else unplaceable.push(text);
       }
 
@@ -411,6 +458,22 @@ export default function VitalsForm() {
           </fieldset>
 
           {OTHERS.map(field)}
+
+          <fieldset className="prx-fieldset" aria-describedby={errors.height_inches ? 'height_inches-error' : 'height-hint'}>
+            <legend>Height</legend>
+            <p className="prx-muted prx-field__hint" id="height-hint">
+              Once is enough. Your BMI is then charted from every weight you log.
+            </p>
+            <div className="prx-field-pair">
+              {field(HEIGHT_FT)}
+              {field(HEIGHT_IN)}
+            </div>
+            {errors.height_inches ? (
+              <p className="prx-field__error" id="height_inches-error">
+                {errors.height_inches}
+              </p>
+            ) : null}
+          </fieldset>
 
           <div className="prx-field">
             <label htmlFor="notes">

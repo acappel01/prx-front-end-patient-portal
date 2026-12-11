@@ -1,9 +1,10 @@
 import TrendChart from '@/components/charts/TrendChart';
 import LabFlag from '@/components/labs/LabFlag';
+import LabTiles from '@/components/labs/LabTiles';
 import BackLink from '@/components/ui/BackLink';
 import Screen from '@/components/ui/Screen';
 import { deploymentConfig } from '@/lib/adminApi';
-import { changeText, formatNumber, formatValue, rangeText } from '@/lib/labs';
+import { changeText, formatNumber, formatValue, labDate, rangeText } from '@/lib/labs';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,14 +25,6 @@ export const dynamic = 'force-dynamic';
  * - Nothing clinical goes in the URL. Each value opens in place; the only
  *   links are to an order by its id.
  */
-
-function dateText(iso) {
-  if (!iso) return '';
-
-  // A calendar date from the lab, not an instant: format it as written, in UTC,
-  // so it never shifts a day in the reader's timezone.
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-}
 
 function BiomarkerChart({ biomarker }) {
   const points = biomarker.series
@@ -69,7 +62,7 @@ function Biomarker({ biomarker, open = false }) {
           <ul className="prx-rows">
             {[...biomarker.series].reverse().map((point, index) => (
               <li className="prx-row" key={`${point.at}-${index}`}>
-                <span>{dateText(point.at)}</span>
+                <span>{labDate(point.at)}</span>
                 <span className="prx-lab__reading">
                   {formatValue(point)} <LabFlag severity={point.severity} direction={point.direction} />
                 </span>
@@ -85,34 +78,6 @@ function Biomarker({ biomarker, open = false }) {
   );
 }
 
-function Featured({ tiles, byKey }) {
-  if (tiles.length === 0) return null;
-
-  return (
-    <section aria-labelledby="featured-title">
-      <h2 className="prx-section-title" id="featured-title">
-        Your key values
-      </h2>
-      <ul className="prx-tiles">
-        {tiles.map((tile) => {
-          const biomarker = byKey.get(tile.key);
-
-          return (
-            <li key={tile.key}>
-              <a className={`prx-tile prx-tile--${biomarker.severity}`} href={`#b-${tile.key}`}>
-                <span className="prx-tile__label">{tile.label}</span>
-                <span className="prx-tile__value">{formatValue(biomarker.latest)}</span>
-                <LabFlag severity={biomarker.severity} direction={biomarker.direction} />
-                <span className="prx-tile__date prx-muted">{dateText(biomarker.latest?.at)}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function Orders({ orders }) {
   return (
     <section aria-labelledby="orders-title">
@@ -125,7 +90,7 @@ function Orders({ orders }) {
             <a href={`/health/labs/${order.id}`}>
               <span>
                 {order.panel ?? 'Lab order'}
-                <span className="prx-row__meta"> · {dateText(order.results_at ?? order.ordered_at)}</span>
+                <span className="prx-row__meta"> · {labDate(order.results_at ?? order.ordered_at)}</span>
                 <br />
                 <span className="prx-row__meta">{order.stage_label}</span>
               </span>
@@ -156,7 +121,7 @@ export default async function LabsPage() {
         {(orders, data) => {
           const biomarkers = data.biomarkers ?? [];
           const byKey = new Map(biomarkers.map((biomarker) => [biomarker.key, biomarker]));
-          const tiles = (data.featured ?? []).filter((tile) => byKey.has(tile.key));
+          const tiles = (data.featured ?? []).filter((tile) => byKey.has(tile.key)).map((tile) => ({ ...byKey.get(tile.key), label: tile.label }));
           const summary = data.summary ?? {};
 
           return (
@@ -178,7 +143,7 @@ export default async function LabsPage() {
                 </p>
               ) : null}
 
-              <Featured tiles={tiles} byKey={byKey} />
+              <LabTiles tiles={tiles} title="Your key values" id="featured-title" href={(tile) => `#b-${tile.key}`} />
 
               {biomarkers.length > 0 ? (
                 <section aria-labelledby="values-title">
