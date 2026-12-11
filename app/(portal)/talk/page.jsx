@@ -1,3 +1,4 @@
+import LinkRow from '@/components/ui/LinkRow';
 import Screen from '@/components/ui/Screen';
 
 export const dynamic = 'force-dynamic';
@@ -21,14 +22,15 @@ export default function TalkPage() {
       action={{ href: '/talk/new', label: 'New message' }}
     >
       {(rows) => (
-        <ul className="prx-rows">
+        <ul className="prx-linkgroup__list">
           {rows.map((conversation) => (
-            <li className="prx-row" key={conversation.id}>
-              <a href={`/talk/${conversation.id}`}>{conversation.subject ?? 'Conversation'}</a>
-              {conversation.unread_count > 0 ? (
-                <span className="prx-task__chip">{conversation.unread_count} new</span>
-              ) : null}
-            </li>
+            <LinkRow
+              key={conversation.id}
+              href={`/talk/${conversation.id}`}
+              icon="talk"
+              label={conversation.subject ?? 'Conversation'}
+              badge={conversation.unread_count > 0 ? conversation.unread_count : 0}
+            />
           ))}
         </ul>
       )}

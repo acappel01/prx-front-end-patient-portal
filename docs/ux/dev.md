@@ -55,6 +55,17 @@ A persistent bottom tab bar with a **raised centre action** for the consult path
 Desktop reflows the **same components** and the **same five destinations**; the tab bar becomes
 an icon rail. Never a different IA per breakpoint.
 
+**The brand bar** carries the logo (home) on the left and the **account button** on the right: one tap
+to Account (profile, security, sign out) from every screen. On a wide screen the brand's website link
+sits beside it (`brand.site_url`); on a phone Account carries it, because the bar has room for one
+control at 390px.
+
+**Unread replies** badge the Talk tab on every screen (see `messaging/dev.md`). A badge uses the
+Action colour: it is the patient's to act on.
+
+**Record is a hub**, not a scroll: one row per job, each saying what is there now (see
+`record/dev.md`).
+
 ⚠️ Which destinations appear is a **deployment setting** — a group not using labs should not ship
 an empty Health tab. The five above are the default, not a fixed set.
 
@@ -114,6 +125,18 @@ The portal never owns: what a task is, which tier it belongs to, or whether it i
   white-label skeleton, so a second deployment cannot yet change "Log a reading" or translate
   anything without a code change. Closing it needs a content layer in the admin and is an open
   decision, not something to fix screen by screen. Do not extend it to anything clinical.
+
+## Buttons and rows
+
+- **One primary button per screen**: the Action colour (`prx-task__cta--primary`), on the thing the
+  screen exists for ("Log a reading", "New message"). `Screen`'s `action` and `emptyAction` are
+  primary. Everything else is outlined.
+- **A place you can open is a row** (`components/ui/LinkRow.jsx`): icon, label, one line on what is
+  there now, chevron, the whole row the link, grouped on a card with `LinkGroup`. Underlined words in
+  a column read as body text, and patients do not press them. Use it for every list of destinations
+  (Record, Account, Talk's conversations, Lab results on Health).
+- A row's detail is what is there NOW ("Shipped · ORD-10042", "next payment Dec 20"), never a
+  description of the feature.
 
 ## Forms
 

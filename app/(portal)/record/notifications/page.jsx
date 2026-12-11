@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default function NotificationsPage() {
   return (
     <>
-      <BackLink />
+      <BackLink href="/record/account" label="Account" />
       <Screen title="Messages we send you" path="/patient/communication-preferences" empty="" rowsOf={(data) => (data ? [data] : [])}>
         {(rows, data) => <PreferencesForm initial={data} />}
       </Screen>

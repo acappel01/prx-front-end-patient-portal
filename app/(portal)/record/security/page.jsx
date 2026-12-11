@@ -40,7 +40,7 @@ export default async function SecurityPage({ searchParams }) {
     <>
       {data.setup_required || required ? null : (
         <p className="prx-back">
-          <a href="/record">← Your record</a>
+          <a href="/record/account">← Account</a>
         </p>
       )}
       <h1>Two-step verification</h1>

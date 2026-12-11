@@ -20,7 +20,7 @@ export default async function OrderShipmentsPage({ params }) {
 
   return (
     <>
-      <BackLink />
+      <BackLink href="/record/orders" label="Orders and shipments" />
       <Screen title="Your shipments" path={`/patient/orders/${id}/tracking`} empty="Nothing has shipped yet." rowsOf={shipmentsOf}>
         {(rows) => <Shipments rows={rows} />}
       </Screen>
