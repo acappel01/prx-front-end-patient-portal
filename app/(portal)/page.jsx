@@ -1,4 +1,5 @@
 import ActionStack from '@/components/stack/ActionStack';
+import CurrentOrder from '@/components/orders/CurrentOrder';
 import ProgressSummary from '@/components/stack/ProgressSummary';
 import TwoFactorPrompt from '@/components/account/TwoFactorPrompt';
 import Reference from '@/components/ui/Reference';
@@ -80,6 +81,7 @@ export default async function HomePage() {
       <h1>{data?.greeting ?? 'Your care'}</h1>
       <TwoFactorPrompt />
       <ActionStack tasks={data?.tasks ?? []} />
+      <CurrentOrder order={data?.current_order} />
       <ProgressSummary summary={data?.summary} />
     </>
   );

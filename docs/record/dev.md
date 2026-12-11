@@ -10,9 +10,9 @@ the patient's own token. Nothing here is stored in this app.
 | Route | What it shows | Admin call | Files |
 |---|---|---|---|
 | `/record` | the hub: one row per screen below, each saying what is there now (latest order's status, next subscription or membership payment, or "Your card needs updating" with a badge). Rows for subscriptions and membership show only when the patient has one; the health lists only while `health_record` is on | `GET /patient/orders`, `GET /patient/subscriptions`, `GET /patient/memberships`, `GET /config` (modules) | `app/(portal)/record/page.jsx`, `components/record/BillingRows.jsx`, `components/ui/LinkRow.jsx` |
-| `/record/orders` | every order with a tracking link per parcel, "See every shipment", and **Order again** where the admin allows it | `GET /patient/orders`, `POST /patient/orders/{id}/order-again` | `app/(portal)/record/orders/page.jsx`, `components/record/OrderList.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
+| `/record/orders` | every order with its progress track, a tracking link per parcel, "Track this order", the journey's action ("Answer your provider") when it waits on the patient, and **Order again** where the admin allows it | `GET /patient/orders`, `POST /patient/orders/{id}/order-again` | `app/(portal)/record/orders/page.jsx`, `components/record/OrderList.jsx`, `components/orders/OrderJourney.jsx`, `components/record/TrackingLinks.jsx`, `components/record/OrderAgainButton.jsx` |
 | `/record/account` | profile, two-step status, messages we send, a copy of the record, "Need help?" (support phone and email from `contact`, the website from `brand.site_url`), sign-in activity and **Sign out**. Also one tap from every screen through the brand bar's account button | `GET /patient/profile`, `GET /patient/two-factor`, `GET /patient/security/events`, `GET /config` | `app/(portal)/record/account/page.jsx`, `components/account/ProfileDetails.jsx`, `components/account/TwoFactorStatusLink.jsx`, `components/account/SecurityHistory.jsx`, `components/ui/SignOutButton.jsx` |
-| `/record/orders/{id}` | every shipment of one order, with its status and tracking | `GET /patient/orders/{id}/tracking` | `app/(portal)/record/orders/[id]/page.jsx` |
+| `/record/orders/{id}` | one order: number, date, total and headline, the journey as a dated timeline, the action when it waits on the patient, every parcel with its tracking, and **Order again** | `GET /patient/orders/{id}` | `app/(portal)/record/orders/[id]/page.jsx`, `components/orders/OrderJourney.jsx` |
 | `/record/health` | medications, allergies and conditions, each with add and remove | `GET /patient/health-record`, `POST /patient/health-record/{kind}`, `POST …/{kind}/{id}/remove`, `POST …/{kind}/search` | `app/(portal)/record/health/page.jsx`, `components/record/HealthRecordManager.jsx` |
 | `/record/notifications` | a master switch and one switch per channel (email, text, in-app) | `GET` and `POST /patient/communication-preferences` | `app/(portal)/record/notifications/page.jsx`, `components/record/PreferencesForm.jsx` |
 | `/record/export` | ask for a copy of the record, then download it | `POST /patient/export`, `GET /patient/export/{id}`, `GET …/{id}/download` | `app/(portal)/record/export/page.jsx`, `components/record/ExportPanel.jsx`, `app/api/export/[id]/route.js` |
@@ -32,6 +32,28 @@ own screen. A row reads the same endpoint its screen does, so the hub never show
 screen would not. The hub does not redirect a session that still has to set up two-step
 verification (it does not use `Screen`): subscriptions and membership stay reachable, as they must,
 and opening Orders sends that session to set-up as before.
+
+## Order journey
+
+Every order carries `journey` from the admin: `{state, headline, action, steps}`, with steps
+`placed`, `review` (only when a visit is linked), `preparing`, `shipped`, `delivered`, each
+`{key, label, state, at, detail}`. The admin builds it from the visit, the order and its parcels
+(backend `PatientOrderJourney`, documented in the admin's `docs/portal/dev.md`), so this app only
+draws it and never decides where an order is. A future app reads the same field.
+
+`components/orders/OrderJourney.jsx` draws it two ways:
+
+- `full`: the order screen's vertical timeline. A tick for done, a brand ring for now, `!` in the
+  warning colour for "needs you", `×` in the urgent colour where it stopped, hollow for upcoming.
+  Each step shows its detail and its date (`LocalTime`, the patient's zone).
+- `compact`: one segmented bar with the step names under it, on Home and in the orders list.
+  Skipped steps are left out. The current step's name is bold; a hidden line gives screen readers
+  "Step 2 of 5: Provider review".
+
+Colours are the theme's (`--prx-brand`, `--prx-warn`, `--prx-urgent`), so each brand's journey
+is in its own colours. Home shows `current_order` from `/patient/home` as **Your order**
+(`components/orders/CurrentOrder.jsx`): headline, the compact track, the action when there is one,
+and "Track this order". It is absent when nothing is on its way.
 
 ## Shipments
 

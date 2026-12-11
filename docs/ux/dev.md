@@ -93,6 +93,14 @@ Rules that make it work:
 - **Empty state is success.** No pending tasks means "you're up to date", never a grid of
   "No data yet" tiles.
 
+## Your order
+
+Below the stack, Home shows the newest order still on its way as **Your order**: its headline, a
+progress track (placed, provider review, being prepared, shipped, delivered) and "Track this
+order". It is not a task: a parcel on its way asks nothing of the patient. When the order does
+wait on them, the visit's blocking task is already in the stack, and the card's step turns amber
+with the same action. See [Record > Order journey](../record/dev.md#order-journey).
+
 ## 🔴 Ranking is server-side, and it is deployment policy
 
 The tiers, their triggers and the sort are **clinical and commercial policy**, not presentation.
