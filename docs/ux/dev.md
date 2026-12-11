@@ -86,8 +86,11 @@ Rules that make it work:
 
 - **Colour is reserved for urgency.** If routine items carry colour, tier 0 stops meaning anything.
 - **One tier-0 item maximum.** Two live emergencies is a design failure, not a state to render.
-- **Deadlines, not dates.** "Expires in 3 days" is actionable; a timestamp makes the patient do
-  arithmetic.
+- **Deadlines the way a person says them.** Under 12 hours the chip counts down ("in 3 hours",
+  then minutes, then seconds); further out it names the moment in the patient's own timezone
+  ("Tomorrow, 3:00 PM", "Fri, 3:00 PM", "Dec 20, 3:00 PM"), because "in 25 hours" made them work out
+  a clock time. A deadline already passed shows the task's own chip ("Blocking your Rx"), never
+  "now". `components/stack/Countdown.jsx`, `lib/when.js`.
 - **A blocking item always says why.** "Finish your intake" is a chore; "your provider can't
   review your screening until this is submitted" is a reason.
 - **Empty state is success.** No pending tasks means "you're up to date", never a grid of
@@ -100,6 +103,20 @@ progress track (placed, provider review, being prepared, shipped, delivered) and
 order". It is not a task: a parcel on its way asks nothing of the patient. When the order does
 wait on them, the visit's blocking task is already in the stack, and the card's step turns amber
 with the same action. See [Record > Order journey](../record/dev.md#order-journey).
+
+## Home's order, top to bottom
+
+1. The action stack (what the patient owes their care).
+2. **Your order** (below).
+3. **Coming up**: `coming_up` from `/patient/home`, the dated things ahead that ask nothing yet
+   (booked visit with its time, next refill and renewals with their day), soonest first, each a
+   row to its screen (`components/home/ComingUp.jsx`). Anything that asks something, such as a card
+   to update, is a task in the stack instead, so the two never repeat.
+4. **Shortcuts**: `quick_actions`, already filtered to the site's modules and ordered by the admin
+   (`components/home/QuickActions.jsx`), two per row.
+5. The two-step nudge. It protects the account but asks nothing of the treatment, so it no longer
+   sits above clinical tasks.
+6. Your progress.
 
 ## 🔴 Ranking is server-side, and it is deployment policy
 

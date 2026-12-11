@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { friendlyWhen } from '@/lib/when';
+
 /**
  * An instant, shown in the reader's own timezone.
  *
@@ -25,6 +27,13 @@ export default function LocalTime({ value, format = 'datetime' }) {
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return;
+
+    // `when` / `day`: "Tomorrow, 3:00 PM" / "Tomorrow", for things ahead the patient plans around.
+    if (format === 'when' || format === 'day') {
+      setText(friendlyWhen(date, { withTime: format === 'when' }));
+
+      return;
+    }
 
     setText(
       new Intl.DateTimeFormat(

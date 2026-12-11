@@ -1567,3 +1567,63 @@ h2[tabindex='-1']:focus { outline: none; }
 
 // In an order row the track sits between the status and the row's links.
 .prx-order .prx-journey-track { margin-bottom: .75rem; }
+
+// ── Home: coming up and shortcuts ────────────────────────────────────────────
+.prx-coming__when {
+  margin-left: auto;
+  padding-left: .75rem;
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--prx-brand);
+}
+
+.prx-quick { margin: 1.25rem 0; }
+
+.prx-quick__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+
+.prx-quick__item {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3.25rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--prx-line);
+  border-radius: var(--prx-radius-md);
+  background: var(--prx-surface);
+  color: var(--prx-ink);
+  font-weight: 600;
+  font-size: .9rem;
+  line-height: 1.2;
+  text-decoration: none;
+
+  &:hover, &:focus-visible { border-color: var(--prx-brand); }
+}
+
+.prx-quick__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--prx-brand) 10%, transparent);
+  color: var(--prx-brand);
+
+  svg { width: 1.15rem; height: 1.15rem; }
+}
+
+// "Active treatment" is a card that is also a row: give it the card's padding
+// (the row rule's zero padding came later and won, so the text touched the edge).
+.prx-summary .prx-card.prx-row {
+  padding: .9rem 1rem;
+  margin-top: .75rem;
+  color: var(--prx-ink);
+}
