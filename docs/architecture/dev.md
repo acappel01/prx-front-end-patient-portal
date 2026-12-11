@@ -35,7 +35,7 @@ The portal is a skeleton, so the admin drives:
   `messaging` (the Talk tab), `vitals` (health tracking on the Health tab), `labs` (lab results on
   the Health tab) and `health_record` (medications, allergies and conditions under Record). A module
   that is false drops its tab or section (`lib/destinations.js`; Health shows while `vitals` or
-  `labs` is on), and a missing key is on. Approvals and the membership screen have no toggle.
+  `labs` is on), and a missing key is on. Approvals and the membership and subscriptions screens have no toggle.
 - every operator-facing string, including compliance copy
 - consent policy versions and their text
 - session lifetime and re-authentication rules

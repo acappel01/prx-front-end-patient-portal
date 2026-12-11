@@ -1,24 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import PaymentFields from '@/components/payments/PaymentFields';
+import CardRow from '@/components/record/renewals/CardRow';
+import CardUpdateForm from '@/components/record/renewals/CardUpdateForm';
+import RenewalNotices from '@/components/record/renewals/RenewalNotices';
+import useCardUpdate from '@/components/record/renewals/useCardUpdate';
+import useRenewalActions from '@/components/record/renewals/useRenewalActions';
 import LocalTime from '@/components/ui/LocalTime';
 import { money } from '@/lib/format';
-import { documentAllowsPayment } from '@/lib/paymentPage';
-import { portalCall } from '@/lib/portalClient';
 
-/** `?update=<uuid>`: open this membership's card form once the page has reloaded under the payment policy. */
-const UPDATE_PARAM = 'update';
-
-/** What a card change did to a renewal that was due (the admin's `meta.renewal`). */
-function renewalNote(renewal) {
-  if (renewal === 'renewed') return 'Your card is updated, and the payment that was due went through.';
-  if (renewal === 'failed') return 'Your card is updated, but the payment that was due was declined. We’ll try it again on the date below.';
-  if (renewal === 'lapsed') return 'Your card is updated, but the payment that was due was declined and the membership has ended.';
-
-  return 'Your card is updated. Future payments use it.';
-}
+const BASE = '/patient/memberships';
 
 /**
  * One membership: what it costs, when it renews or ends, and Cancel or Undo.
@@ -29,112 +21,22 @@ function renewalNote(renewal) {
  * which, and that a founding rate does not come back, before anything is sent.
  * Whether either button shows is the admin's `can_cancel` / `can_resume`.
  *
- * UPDATE CARD (`can_update_card`) opens the gateway's own card fields
- * (components/payments, the storefront join's), and only the token goes to
- * the admin. A payment that is past due is charged on the new card at once;
- * the admin says how that went (`meta.renewal`). The gateway SDK needs this
- * document to have been served under the payment policy, so when it was not
- * (the patient arrived by a client-side navigation) the page reloads first
- * and reopens the form (`?update=`).
+ * UPDATE CARD (`can_update_card`) is the flow subscriptions share
+ * (components/record/renewals): the gateway's own fields, only the token to
+ * the admin, a past-due payment charged on the new card at once.
  */
 export default function MembershipCard({ initial }) {
   const [membership, setMembership] = useState(initial);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [updating, setUpdating] = useState(false);
-  const [notice, setNotice] = useState(null);
-  const paymentRef = useRef(null);
+  const actions = useRenewalActions({ id: initial.uuid, base: BASE, onSaved: setMembership });
+  const update = useCardUpdate({ id: initial.uuid, base: BASE, canUpdate: Boolean(initial.can_update_card), noun: 'membership', onSaved: setMembership });
 
   const price = `${money(membership.price)}${membership.billing_period?.suffix ?? ''}`;
   const pastDue = membership.past_due;
-  const card = membership.card;
-
-  // Back from the reload that switched on the payment policy: open the form.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-
-    if (url.searchParams.get(UPDATE_PARAM) !== initial.uuid) return;
-
-    url.searchParams.delete(UPDATE_PARAM);
-    window.history.replaceState(null, '', url);
-
-    if (initial.can_update_card && documentAllowsPayment()) setUpdating(true);
-  }, [initial.uuid, initial.can_update_card]);
+  const busy = actions.busy || update.busy;
+  const error = actions.error ?? update.error;
 
   function openUpdate() {
-    setError(null);
-    setNotice(null);
-
-    if (!documentAllowsPayment()) {
-      const url = new URL(window.location.href);
-      url.searchParams.set(UPDATE_PARAM, membership.uuid);
-      window.location.assign(url);
-
-      return;
-    }
-
-    setConfirming(false);
-    setUpdating(true);
-  }
-
-  async function saveCard() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-
-    let payment;
-    try {
-      payment = await paymentRef.current?.tokenize();
-    } catch (failure) {
-      setBusy(false);
-      setError(failure?.message ?? 'We couldn’t check that card. Please try again.');
-
-      return;
-    }
-
-    if (!payment) {
-      setBusy(false);
-
-      return;
-    }
-
-    const result = await portalCall(`/patient/memberships/${membership.uuid}/card`, { method: 'POST', body: { payment_method: payment } });
-
-    setBusy(false);
-
-    if (result.status === 401) return;
-
-    if (!result.ok || !result.data) {
-      setError(result.message ?? 'We couldn’t update your card. Please try again.');
-
-      return;
-    }
-
-    setUpdating(false);
-    setMembership(result.data);
-    setNotice(renewalNote(/** @type {{ renewal?: string | null } | null} */ (result.meta)?.renewal));
-  }
-
-  async function send(verb) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-
-    const result = await portalCall(`/patient/memberships/${membership.uuid}/${verb}`, { method: 'POST', body: {} });
-
-    setBusy(false);
-
-    if (result.status === 401) return;
-
-    if (!result.ok || !result.data) {
-      setError(result.message ?? 'We couldn’t do that. Please try again.');
-
-      return;
-    }
-
-    setConfirming(false);
-    setMembership(result.data);
+    if (update.start()) actions.setConfirming(false);
   }
 
   return (
@@ -164,65 +66,14 @@ export default function MembershipCard({ initial }) {
             <LocalTime value={membership.ends_at} format="date" />
           </li>
         ) : null}
-        {card ? (
-          <li className="prx-row">
-            <span>Card</span>
-            <span>
-              {card.brand ?? 'Card'} ending {card.last_four}
-              {card.exp_month && card.exp_year ? ` · Expires ${String(card.exp_month).padStart(2, '0')}/${String(card.exp_year).slice(-2)}` : ''}
-            </span>
-          </li>
-        ) : null}
+        <CardRow card={membership.card} />
       </ul>
 
-      {notice ? (
-        <p className="prx-membership__notice prx-membership__notice--ok" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <RenewalNotices card={membership.card} pastDue={pastDue} notice={update.notice} canUpdateCard={Boolean(membership.can_update_card)} noun="membership" />
 
-      {/* A past-due notice below already asks for a new card. */}
-      {card && !pastDue && (card.expired || card.expiring) ? (
-        <p className="prx-membership__notice" role="status">
-          {card.expired
-            ? 'The card on file has expired. Update it so your next payment goes through.'
-            : 'The card on file expires before your next payment. Update it so the payment goes through.'}
-        </p>
-      ) : null}
-
-      {pastDue ? (
-        <p className="prx-membership__notice" role="status">
-          Your last payment didn’t go through.
-          {pastDue.next_attempt_at ? (
-            <>
-              {' '}
-              We’ll try again on <LocalTime value={pastDue.next_attempt_at} format="date" />.
-            </>
-          ) : null}
-          {pastDue.grace_ends_at ? (
-            <>
-              {' '}
-              If it still fails by <LocalTime value={pastDue.grace_ends_at} format="date" />, the membership ends.
-            </>
-          ) : null}
-          {membership.can_update_card ? ' Updating your card retries the payment straight away.' : null}
-        </p>
-      ) : null}
-
-      {updating ? (
-        <div className="prx-membership__confirm" role="group" aria-label="Update card">
-          <p>{pastDue ? 'Enter the new card. We’ll take the payment that’s due on it straight away.' : 'Enter the new card. Nothing is charged now; your next payment uses it.'}</p>
-          <PaymentFields configPath={`/patient/memberships/${membership.uuid}/gateway-config`} ref={paymentRef} />
-          <p className="prx-membership__actions">
-            <button type="button" className="prx-task__cta prx-task__cta--primary" disabled={busy} onClick={saveCard}>
-              {busy ? 'One moment…' : pastDue ? 'Save card and pay' : 'Save card'}
-            </button>
-            <button type="button" className="prx-link" disabled={busy} onClick={() => setUpdating(false)}>
-              Keep the current card
-            </button>
-          </p>
-        </div>
-      ) : confirming ? (
+      {update.open ? (
+        <CardUpdateForm update={update} pastDue={Boolean(pastDue)} />
+      ) : actions.confirming ? (
         <div className="prx-membership__confirm" role="group" aria-label="Confirm cancelling">
           <p>
             {pastDue
@@ -231,10 +82,10 @@ export default function MembershipCard({ initial }) {
             {membership.is_founding ? ' Your founding rate can’t be restored if you join again later.' : ''}
           </p>
           <p className="prx-membership__actions">
-            <button type="button" className="prx-task__cta prx-task__cta--primary" disabled={busy} onClick={() => send('cancel')}>
+            <button type="button" className="prx-task__cta prx-task__cta--primary" disabled={busy} onClick={() => actions.send('cancel')}>
               {busy ? 'One moment…' : 'Cancel membership'}
             </button>
-            <button type="button" className="prx-link" disabled={busy} onClick={() => setConfirming(false)}>
+            <button type="button" className="prx-link" disabled={busy} onClick={() => actions.setConfirming(false)}>
               Keep it
             </button>
           </p>
@@ -247,12 +98,12 @@ export default function MembershipCard({ initial }) {
             </button>
           ) : null}
           {membership.can_cancel ? (
-            <button type="button" className="prx-link" disabled={busy} onClick={() => setConfirming(true)}>
+            <button type="button" className="prx-link" disabled={busy} onClick={() => actions.setConfirming(true)}>
               Cancel membership
             </button>
           ) : null}
           {membership.can_resume ? (
-            <button type="button" className="prx-task__cta prx-task__cta--primary" disabled={busy} onClick={() => send('resume')}>
+            <button type="button" className="prx-task__cta prx-task__cta--primary" disabled={busy} onClick={() => actions.send('resume')}>
               {busy ? 'One moment…' : 'Keep my membership'}
             </button>
           ) : null}

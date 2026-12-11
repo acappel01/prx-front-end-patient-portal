@@ -134,7 +134,7 @@ what the admin will charge). A 401 is a dead or expired session and every screen
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 
-  **One route takes a card.** `/record/membership` (`PAYMENT_PATHS`) also lets each gateway's
+  **Two routes take a card.** `/record/membership` and `/record/subscriptions` (`PAYMENT_PATHS`) also let each gateway's
   documented hosts (`GATEWAY_SOURCES`, the storefront's list: Authorize.Net, Stripe, Square, NMI)
   into `script-src`, `connect-src` and `frame-src`, and Square's styles and fonts, plus any
   `PAYMENT_CSP_GATEWAY_HOSTS` (https hosts only, for an NMI reseller's Collect.js). No keyword is

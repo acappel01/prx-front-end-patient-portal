@@ -3,9 +3,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { register } from 'node:module';
 import { describe, it } from 'node:test';
 
-// Replacing a membership's card: only Record > Membership is served with the
-// gateways' hosts allowed, the document says which policy it has, the proxy
-// lets exactly the two card calls through, and no card input carries a name.
+// Replacing a membership's or subscription's card: only Record > Membership
+// and Record > Subscriptions are served with the gateways' hosts allowed, the
+// document says which policy it has, the proxy lets exactly the two card
+// calls through for each, and no card input carries a name.
 register('./support/hooks.mjs', import.meta.url);
 
 const { GATEWAY_SOURCES, contentSecurityPolicy, isPaymentPath, paymentSources } = await import('../lib/securityHeaders.js');
@@ -25,12 +26,12 @@ function parse(policy) {
 }
 
 describe('payment routes', () => {
-  it('are exactly Record > Membership', () => {
-    for (const path of ['/record/membership', '/record/membership/', '/RECORD/membership', '//record/membership', '/record/membership?update=x']) {
+  it('are exactly Record > Membership and Record > Subscriptions', () => {
+    for (const path of ['/record/membership', '/record/membership/', '/RECORD/membership', '//record/membership', '/record/membership?update=x', '/record/subscriptions', '/record/subscriptions/?update=x']) {
       assert.equal(isPaymentPath(path), true, path);
     }
 
-    for (const path of ['/', '/record', '/record/memberships', '/record/membership/x', '/api/portal/patient/memberships', null, '']) {
+    for (const path of ['/', '/record', '/record/memberships', '/record/membership/x', '/record/subscription', '/record/subscriptions/x', '/api/portal/patient/memberships', '/api/portal/patient/subscriptions', null, '']) {
       assert.equal(isPaymentPath(path), false, String(path));
     }
   });
@@ -85,6 +86,17 @@ describe('card proxy entries', () => {
     assert.ok(!isAllowed('POST', `/patient/memberships/${ID}/gateway-config`));
     assert.ok(!isAllowed('POST', `/patient/memberships/not-a-uuid/card`));
     assert.ok(!isAllowed('GET', '/checkout/gateway-config'));
+  });
+
+  it('allow the card form, the token, cancel and undo for a subscription, and nothing near them', () => {
+    assert.ok(isAllowed('GET', `/patient/subscriptions/${ID}/gateway-config`));
+    assert.ok(isAllowed('POST', `/patient/subscriptions/${ID}/card`));
+    assert.ok(isAllowed('POST', `/patient/subscriptions/${ID}/cancel`));
+    assert.ok(isAllowed('POST', `/patient/subscriptions/${ID}/resume`));
+    assert.ok(!isAllowed('GET', `/patient/subscriptions/${ID}/card`));
+    assert.ok(!isAllowed('POST', `/patient/subscriptions/${ID}/gateway-config`));
+    assert.ok(!isAllowed('POST', `/patient/subscriptions/not-a-uuid/card`));
+    assert.ok(!isAllowed('POST', `/patient/subscriptions/${ID}/refund`));
   });
 });
 
