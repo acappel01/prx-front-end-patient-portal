@@ -67,7 +67,7 @@ rows, the page falls back to the order's own tracking.
 ## Order again
 
 A past order shows **Order again** only where the admin's order row says `can_order_again: true`
-(Settings > Returning patients allows it, the order was placed through this site so the admin has
+(Settings > Checkout & payments > Returning patients allows it, the order was placed through this site so the admin has
 its items, and at least one is still on sale). This app decides none of that.
 
 Nothing is bought in the portal. The press calls `POST /patient/orders/{id}/order-again`; the

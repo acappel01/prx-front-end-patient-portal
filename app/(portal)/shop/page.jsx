@@ -3,7 +3,7 @@ import Link from 'next/link';
 import GoalPicker from '@/components/shop/GoalPicker';
 import SuggestionCard from '@/components/shop/SuggestionCard';
 import Screen from '@/components/ui/Screen';
-import { unmatchedNote } from '@/lib/shop';
+import { shopCopy, unmatchedNote } from '@/lib/shop';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +15,8 @@ export const dynamic = 'force-dynamic';
  * here, else their latest quiz), ranks the catalog with the quiz plan's own
  * scorer and eligibility rules, and words what is missing. This page lays it
  * out; a mobile app reads the same thing. Nothing is bought in the portal.
+ * The intro and note are the operator's wording (Settings > Patient portal >
+ * Wording), sent in `copy`.
  */
 export default function ShopPage() {
   return (
@@ -28,9 +30,12 @@ export default function ShopPage() {
       {(rows, data) => {
         const suggestions = data.suggestions ?? [];
         const goals = data.goals?.items ?? [];
+        const copy = shopCopy(data);
 
         return (
           <>
+            {copy.intro ? <p className="prx-shop__intro prx-muted">{copy.intro}</p> : null}
+
             <GoalPicker goals={goals} source={data.goals?.source} available={data.available_goals ?? []} max={data.limits?.max_goals ?? 6} />
 
             {goals.length > 0 ? (
@@ -60,9 +65,7 @@ export default function ShopPage() {
               </section>
             ) : null}
 
-            <p className="prx-shop__note prx-muted">
-              Suggestions come from the goals you choose, not from a diagnosis. Anything that needs a prescription is reviewed by a provider before it ships.
-            </p>
+            <p className="prx-shop__note prx-muted">{copy.note}</p>
 
             {data.catalog_url ? (
               <p>

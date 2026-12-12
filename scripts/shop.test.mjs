@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { HANDOFF_URL, importanceOf, goalSourceNote, unmatchedNote, goalsPayload, goalStyle } = await import('../lib/shop.js');
+const { HANDOFF_URL, importanceOf, goalSourceNote, unmatchedNote, goalsPayload, goalStyle, shopCopy, DEFAULT_SHOP_NOTE } = await import('../lib/shop.js');
 
 describe('shop', () => {
   it('words a 1-10 rating as one of three steps', () => {
@@ -46,5 +46,12 @@ describe('shop', () => {
     assert.deepEqual(goalStyle('teal'), { '--prx-goal': 'teal' });
     assert.equal(goalStyle('red; background: url(x)'), undefined);
     assert.equal(goalStyle(null), undefined);
+  });
+
+  it("uses the operator's wording and falls back when an older admin sends none", () => {
+    assert.deepEqual(shopCopy({ copy: { intro: ' Pick your goals. ', note: 'Our note.' } }), { intro: 'Pick your goals.', note: 'Our note.' });
+    assert.deepEqual(shopCopy({}), { intro: null, note: DEFAULT_SHOP_NOTE });
+    assert.deepEqual(shopCopy({ copy: { intro: '', note: '   ' } }), { intro: null, note: DEFAULT_SHOP_NOTE });
+    assert.deepEqual(shopCopy(null), { intro: null, note: DEFAULT_SHOP_NOTE });
   });
 });
