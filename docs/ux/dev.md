@@ -112,8 +112,9 @@ with the same action. See [Record > Order journey](../record/dev.md#order-journe
    (booked visit with its time, next refill and renewals with their day), soonest first, each a
    row to its screen (`components/home/ComingUp.jsx`). Anything that asks something, such as a card
    to update, is a task in the stack instead, so the two never repeat.
-4. **Shortcuts**: `quick_actions`, already filtered to the site's modules and ordered by the admin
-   (`components/home/QuickActions.jsx`), two per row.
+4. **Shortcuts**: `quick_actions`, already filtered to the site's modules, ordered and labelled by
+   the admin (Settings > Patient portal > Home shortcuts; `components/home/QuickActions.jsx`), two
+   per row. The portal draws the label it is sent, so keep the component free of its own wording.
 5. The two-step nudge. It protects the account but asks nothing of the treatment, so it no longer
    sits above clinical tasks.
 6. Your progress.

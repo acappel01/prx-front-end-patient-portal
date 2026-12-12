@@ -10,7 +10,7 @@ everything; this screen only lays it out, so a mobile app gets the same answer.
 
 | Field | Use |
 |---|---|
-| `available` | false when the admin turned the shop off (Settings > Returning patients > Shop in the patient portal) or there is no storefront; the page shows the empty state and nothing else is sent. |
+| `available` | false when the admin turned the shop off (Settings > Checkout & payments > Returning patients > Shop in the patient portal) or there is no storefront; the page shows the empty state and nothing else is sent. |
 | `goals.source` | `portal` (picked here), `quiz` (from their latest intake quiz, until they pick) or `none`. `lib/shop.js` `goalSourceNote()` words it. |
 | `goals.items` | `{slug, name, description, icon, color, rating}`; `rating` 1-10 shown as one of three words (`importanceOf()`). |
 | `available_goals` | What the picker offers: the goals the site's quiz offers. |
@@ -18,6 +18,7 @@ everything; this screen only lays it out, so a mobile app gets the same answer.
 | `unmatched` | Goals that suggest nothing: `restricted` (not suitable for this patient; offers Talk) or `unmapped` (nothing set up yet). `unmatchedNote()` words both. |
 | `limits.max_goals` | The picker's cap (6). |
 | `catalog_url` | "Browse everything", the storefront's shop. |
+| `copy` | `{intro, note}`: the admin's wording (Settings > Patient portal > Wording), shown under the title and under the suggestions. `shopCopy()` trims it; an older admin sends none, so the intro is left out and the note keeps the page's original wording (`DEFAULT_SHOP_NOTE`). The page holds no other wording for these. |
 
 ## Writes
 
@@ -43,8 +44,8 @@ one-column list on a phone and two columns from 720px. Product images are admin-
 ## Entry points
 
 `/shop` is not one of the five tabs. Home's **Shop for your goals** shortcut comes from the admin's
-`quick_actions` (sent only while the shop is on). Settings > Patient portal will let the admin
-place it.
+`quick_actions` (sent only while the shop is on). The admin places, renames or hides it under
+Settings > Patient portal > Home shortcuts.
 
 ## Files
 
